@@ -1,5 +1,7 @@
 """Show a comparison to someone with two minutes."""
 
+from almost_laws.diff import OUT_OF_TIME
+
 BROKE = {
     "never crashes": "now crashes on some inputs",
     "idempotent": "doing it twice is no longer the same as doing it once",
@@ -47,10 +49,20 @@ def render(result: dict) -> str:
     edited = sum(functions[n]["edited"] for n in checked)
     if any(counts):
         blocks = [f"{', '.join(filter(None, counts))}. Is this intended?"]
-    elif checked:
+    elif result["verdict"] == "same":
         blocks = [
             f"No differences found in the {_count(len(checked), 'function', 'functions')} we could check ({edited} edited)."
         ]
+    elif result["unreached"] or result["unasked"]:
+        blocks = ["Ran out of time, so this is not a clean bill of health."]
+        if checked:
+            blocks.append(
+                f"No difference so far in the {_count(len(checked), 'function', 'functions')} we got to ({edited} edited)."
+            )
+    elif result["edited"]:
+        blocks = ["This change edited code, but none of it could be checked."]
+        if checked:
+            blocks.append(f"The {_count(len(checked), 'function', 'functions')} we could check did not change, nor run what did.")
     else:
         blocks = ["Could not check this change."]
 
@@ -70,15 +82,24 @@ def render(result: dict) -> str:
         rows = [(n, _still(functions[n])) for n in checked if functions[n]["edited"]]
         blocks.append(_table(rows, MOST_NAMES))
     unchecked = [(n, f["reason"]) for n, f in functions.items() if f["outcome"] == "unchecked" and f["edited"]]
-    others = sum(f["outcome"] == "unchecked" and not f["edited"] for f in functions.values())
+    others = sum(f["outcome"] == "unchecked" and not f["edited"] and f["reason"] != OUT_OF_TIME for f in functions.values())
     unchecked += [(n, "new, so there is nothing to compare it with") for n in by["new"]]
     unchecked += [(n, _line(m["after"] or m["before"])) for n, m in result["modules"].items() if not m["lost"]]
+    listed = {*functions, *result["modules"]}
+    rest = [name for name, ran in result["edited"].items() if not ran and name not in listed]
+    unchecked += [(name, "edited, but we did not see it run") for name in rest]
     if unchecked:
         blocks.append(f"Not checked: {len(unchecked)}\n" + _table(unchecked, MOST_NAMES))
     if others:
         blocks.append(
             f"{'Also not' if unchecked else 'Not'} checked: {_count(others, 'function', 'functions')} this change did not edit."
         )
+    if result["unreached"]:
+        blocks.append(
+            f"Not reached in time: {_count(result['unreached'], 'function', 'functions')}. What the change edited came first."
+        )
+    if result["unasked"]:
+        blocks.append(f"Not asked in time: {_count(result['unasked'], 'law', 'laws')}.")
     if checked:
         blocks.append("This is evidence, not proof." + (" Review what was not checked yourself." if unchecked else ""))
     return "\n\n".join(blocks) + "\n"

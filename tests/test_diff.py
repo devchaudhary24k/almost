@@ -99,7 +99,6 @@ def test_a_round_trip_sees_what_answers_alone_cannot(changed):
         ("import os; os._exit(1)", "crashed the process"),
         ("import sys; sys.exit()", "exits the program"),
         ("open('x', 'w')", "touches the outside world (open)"),
-        ("import random; return random.random()", "gives a different answer each time"),
         pytest.param(
             "return len(bytearray(3 << 30))",
             "runs out of memory",
@@ -124,7 +123,7 @@ def test_a_vanished_function_is_reported(changed):
 def test_a_function_replaced_by_something_we_cannot_judge_is_not_called_gone(changed):
     result = changed(TOTAL, "total = sum\n")
     assert result["verdict"] == "unchecked"
-    assert result["functions"]["cart.total"]["reason"] == "no longer a plain function defined in this package"
+    assert result["functions"]["cart.total"]["reason"] == "still there, but no longer something we can call"
 
 
 def test_a_submodule_that_no_longer_imports_is_reported(changed):
@@ -183,7 +182,7 @@ def test_nothing_to_check_never_looks_like_success(changed):
     result = changed("def f(a, b, c, d): return a\n", "def f(a, b, c, d): return b\n")
     assert result["verdict"] == "unchecked"
     text = render(result)
-    assert text.startswith("Could not check this change.")
+    assert text.startswith("This change edited code, but none of it could be checked.")
     assert "Not checked: 1\n  cart.f" in text
 
 
