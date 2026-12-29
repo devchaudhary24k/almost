@@ -17,10 +17,12 @@ The result is plain JSON. `screen.render` turns it into text for a person.
 
 import sys
 from collections.abc import Callable, Iterable, Sequence
+from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from almost_laws import guard
 from almost_laws.answers import alike
 from almost_laws.survey import ImportFailed, Lost, Session, SurveyError, laws
 from almost_laws.values import cases, merge, shrink
@@ -52,6 +54,19 @@ def compare(module: str, before: Side, after: Side, tries: int = 1000, seed: int
     return result
 
 
+def _helper() -> ThreadPoolExecutor:
+    return ThreadPoolExecutor(1, initializer=guard.trust_this_thread)
+
+
+def _tally(marks: str) -> dict[str, int]:
+    return {"told": len(marks) - marks.count("."), "broke": marks.count("-")}
+
+
+def _promised(marks: str) -> bool:
+    """Was this ever a promise? If not, there is nothing to break."""
+    return status(**_tally(marks)) in ("held", "almost")
+
+
 class _Comparison:
     def __init__(self, result: dict, old: Session, new: Session, tries: int, seed: int):
         self.result, self.old, self.new, self.tries, self.seed = result, old, new, tries, seed
@@ -66,9 +81,9 @@ class _Comparison:
         for name, accepted in signatures.items():
             if name not in self.dropped:
                 self.compare_answers(name, accepted)
-        for shape, names, kinds in laws(signatures):
-            if self.dropped.keys().isdisjoint(names):
-                self.compare_law(shape, names, kinds)
+        for law, old, new in self.look_ahead(list(laws(signatures))):
+            if self.dropped.keys().isdisjoint(law[1]):
+                self.compare_law(*law, old, new)
         self.settle(shared)
 
     def ask(self, side: str, do: str, names: list[str], **request) -> dict:
@@ -77,6 +92,62 @@ class _Comparison:
         except Lost as lost:
             self.dropped.setdefault(lost.name, {})[side] = lost.reason
             raise
+
+    def ask_both(self, do: str, names: list[str], **request) -> list[dict | None]:
+        """Ask both sides at the same time. None: that side lost the function."""
+
+        def ask(side):
+            try:
+                return self.ask(side, do, names, **request)
+            except Lost:
+                return None
+
+        with _helper() as other:
+            new = other.submit(ask, "after")
+            return [ask("before"), new.result()]
+
+    def look_ahead(self, questions: list[tuple]) -> list[tuple]:
+        """Return (law, old marks, new marks), with each side working through the laws at its own pace.
+
+        This changes nothing but the time it takes. What is found here counts only once `compare_law`
+        reaches it, in order. Marks are None when there seemed to be no need to ask, and Lost when a
+        function was lost.
+        """
+        lost_already = set(self.dropped)
+
+        def marks(session: Session, law: tuple, before: Future | None = None) -> str | Lost | None:
+            old = before and before.result()
+            if before and not (isinstance(old, str) and _promised(old)):
+                return None
+            if not lost_already.isdisjoint(law[1]):
+                return None
+            try:
+                return session.ask("verdicts", law[1], stop=not before, **self.about(*law))["marks"]
+            except Lost as lost:
+                lost_already.add(lost.name)
+                return lost
+
+        sides = _helper(), _helper()
+        try:
+            answers = []
+            for law in questions:
+                old = sides[0].submit(marks, self.old, law)
+                answers.append((law, old, sides[1].submit(marks, self.new, law, old)))
+            return [(law, old.result(), new.result()) for law, old, new in answers]
+        finally:
+            for side in sides:
+                side.shutdown(cancel_futures=True)
+
+    def about(self, shape: str, names: list[str], kinds: tuple[str, ...]) -> dict:
+        constants = merge(*(self.constants[name] for name in names))
+        return {"shape": shape, "kinds": kinds, "tries": self.tries, "seed": self.seed, "constants": constants}
+
+    def marks(self, side: str, law: tuple, early: str | Lost | None) -> str:
+        """What `look_ahead` found, or the answer now if it did not ask."""
+        if isinstance(early, Lost):
+            self.dropped.setdefault(early.name, {})[side] = early.reason
+            raise early
+        return early or self.ask(side, "verdicts", law[1], stop=side == "before", **self.about(*law))["marks"]
 
     def modules(self) -> None:
         for name in self.old.failed | self.new.failed:
@@ -125,10 +196,8 @@ class _Comparison:
         accepted: dict[str, list] = {}
         for name in names:
             found, reason = [], None
-            for side in ("before", "after"):
-                try:
-                    reply = self.ask(side, "audition", [name])
-                except Lost:
+            for reply in self.ask_both("audition", [name]):
+                if reply is None:
                     continue
                 found += [kinds for kinds in reply["signatures"] if kinds not in found]
                 self.constants[name] = merge(self.constants.get(name, ()), reply["constants"])
@@ -143,23 +212,22 @@ class _Comparison:
         about, differ = self.functions[name], []
         for kinds in accepted:
             request = {"kinds": kinds, "tries": self.tries, "seed": self.seed, "constants": self.constants[name]}
-            answers = []
-            for side in ("before", "after"):  # ask both even if one is lost: is it lost on one side, or on both?
-                try:
-                    answers.append(self.ask(side, "answers", [name], **request)["answers"])
-                except Lost:
-                    pass
-            if len(answers) < 2:
+            replies = self.ask_both("answers", [name], **request)
+            if None in replies:
                 return
-            for args, old, new in zip(cases(**request), *answers, strict=True):
+            changed = []
+            for asked, (old, new) in enumerate(zip(*(reply["answers"] for reply in replies), strict=True)):
                 about["inputs"] += 1
                 if None in (old, new):
                     about["unclear"] += 1
                 elif not alike(old, new):
                     about["differ"] += 1
-                    differ.append(args)
+                    changed.append(asked)
                 elif old.startswith("raises "):
                     about["raised"] += 1
+            if changed:
+                inputs = list(cases(**request))
+                differ += [inputs[i] for i in changed]
         if not differ:
             return
 
@@ -190,24 +258,22 @@ class _Comparison:
         except Lost:
             return None
 
-    def compare_law(self, shape: str, names: list[str], kinds: tuple[str, ...]) -> None:
-        constants = merge(*(self.constants[name] for name in names))
-        questions = {"kinds": kinds, "tries": self.tries, "seed": self.seed, "constants": constants}
+    def compare_law(self, shape: str, names: list[str], kinds: tuple[str, ...], early_old, early_new) -> None:
+        law = shape, names, kinds
         try:
-            old = self.ask("before", "verdicts", names, shape=shape, stop=True, **questions)["marks"]
-            before = {"told": len(old) - old.count("."), "broke": old.count("-")}
-            if status(**before) not in ("held", "almost"):
-                return  # never a promise, so nothing to break
-            new = self.ask("after", "verdicts", names, shape=shape, stop=False, **questions)["marks"]
+            old = self.marks("before", law, early_old)
+            if not _promised(old):
+                return
+            new = self.marks("after", law, early_new)
         except Lost:
             return
-        inputs = list(cases(**questions))
         fails = [i for i, (a, b) in enumerate(zip(old, new, strict=True)) if b == "-" != a]
         silent = [i for i, (a, b) in enumerate(zip(old, new, strict=True)) if a == "+" and b == "."]
         if not fails and not silent:
             for name in names:
                 self.functions[name]["laws"] += 1
             return
+        inputs = list(cases(**{key: value for key, value in self.about(*law).items() if key != "shape"}))
         was, now = ("+." if fails else "+"), ("-" if fails else ".")
 
         def explain(args):
@@ -239,8 +305,8 @@ class _Comparison:
                 "functions": names,
                 "kind": ", ".join(dict.fromkeys(kinds)),
                 "statement": explained[0]["statement"],
-                "before": before,
-                "after": {"told": len(new) - new.count("."), "broke": new.count("-")},
+                "before": _tally(old),
+                "after": _tally(new),
                 "newly_fails": len(fails),
                 "newly_silent": len(silent),
                 "same_inputs": all((a == ".") == (b == ".") for a, b in zip(old, new, strict=True)),
