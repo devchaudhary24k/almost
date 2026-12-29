@@ -169,11 +169,12 @@ def _make_cases(kinds: tuple[str, ...], tries: int, seed: int, constants: tuple)
                 args.append(rng.choice(hints[name]))
             else:
                 args.append(kind.make(rng))
-        if repr(args) in seen:
+        text = repr(args)
+        if text in seen:
             repeats += 1
             continue
         repeats = 0
-        seen.add(repr(args))
+        seen.add(text)
         yield tuple(args)
 
 

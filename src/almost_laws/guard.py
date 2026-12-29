@@ -21,6 +21,7 @@ import signal
 import sys
 import threading
 from collections.abc import Callable, Iterator
+from datetime import date
 from typing import Any
 
 FORBIDDEN = {
@@ -39,6 +40,7 @@ MEMORY = 2 << 30  # bytes. Linux only: macOS does not enforce it
 FILE_SIZE = 10 << 20  # bytes. Mostly for a function that never stops printing errors
 UNAUDITED = (("os", "mkfifo"), ("os", "mknod"), ("_posixsubprocess", "fork_exec"))  # Python has no audit event for these
 MAX_STRIKES = 5
+UNCHANGEABLE = {bool, int, float, str, bytes, date, type(None)}  # exactly these: a subclass may hold anything
 UNSTEADY = "gives a different answer each time"
 
 
@@ -62,14 +64,15 @@ class Dropped(BaseException):
 _strikes: dict[Callable, int] = {}
 _doing: str | None = None  # "importing", "calling", or None when only our own code runs
 _touched: str | None = None
+_thread_here = threading.local()
 trace: list[tuple[Callable, tuple, Any]] | None = None  # when a list, `call` notes what it asked and what came back
 
 
 def _hook(event: str, args: tuple) -> None:
     global _touched
-    ours = _thread.get_ident() == threading.main_thread().ident
+    ours = _thread.get_ident() == threading.main_thread().ident or getattr(_thread_here, "trusted", False)
     if ours and not _doing:
-        return  # but other threads are never ours, and may outlive the call that started them
+        return  # but a thread we do not know may outlive the call that started it
     if event == "open":
         # `open(4)` takes over a file that is already open, and closes it. That may be our own line to the parent.
         borrowed = isinstance(args[0], int) and _doing == "calling"
@@ -81,6 +84,11 @@ def _hook(event: str, args: tuple) -> None:
     if _doing:
         _touched = event
     raise Touched(event) if ours and _doing == "calling" else PermissionError(f"Almost refused {event}")
+
+
+def trust_this_thread() -> None:
+    """For threads that run only our own code, in case the guard is installed in the process that compares."""
+    _thread_here.trusted = True
 
 
 def _audited(name: str, original: Callable) -> Callable:
@@ -128,10 +136,23 @@ def install() -> None:
     signal.signal(signal.SIGALRM, _alarm)
 
 
+def _copy(args: tuple) -> tuple:
+    """`copy.deepcopy`, with a short way for the simple values that make up nearly every call."""
+    if all(type(arg) in UNCHANGEABLE for arg in args):
+        return args
+    if len(args) == 1:  # two arguments may be the same list, and must stay so
+        [arg] = args
+        if type(arg) is list and all(type(item) in UNCHANGEABLE for item in arg):
+            return (arg[:],)
+        if type(arg) is dict and all(type(key) in UNCHANGEABLE and type(arg[key]) in UNCHANGEABLE for key in arg):
+            return (arg.copy(),)
+    return copy.deepcopy(args)
+
+
 def call(function: Callable, *args: Any) -> Any:
     """Call with private copies of the arguments, a time limit, and no outside world."""
     try:
-        result = _call(function, copy.deepcopy(args))
+        result = _call(function, _copy(args))
     except (Exception, Slow) as error:
         if trace is not None:
             trace.append((function, args, error))

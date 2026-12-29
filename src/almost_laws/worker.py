@@ -123,7 +123,15 @@ class Worker:
 
     def verdicts(self, shape: str, names: list[str], stop: bool, **questions) -> dict:
         """One mark per input. `stop`: give up early on a law that is clearly not one."""
-        return {"marks": "".join(MARKS[v] for _, v in self._interrogate(shape, names, stop, **questions))}
+        marks, told, broke = [], 0, 0
+        for asked, (_, verdict) in enumerate(self._interrogate(shape, names, stop, **questions), 1):
+            marks.append(MARKS[verdict])
+            told += verdict is not None
+            broke += verdict is False
+            # Even if it holds on everything still to come, it fails too often. Nobody will ask how often.
+            if stop and broke > NEARLY * (told + questions["tries"] - asked):
+                break
+        return {"marks": "".join(marks)}
 
     def _interrogate(self, shape, names, stop, **questions):
         """`questions` are the arguments of `cases`."""
