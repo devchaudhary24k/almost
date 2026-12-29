@@ -31,7 +31,10 @@ def root(directory: Path) -> Path:
 def fork_point(repository: Path, base: str) -> str:
     """The commit this work started from, so changes made on `base` since then are not blamed on us."""
     commit = git("rev-parse", "--verify", "--end-of-options", f"{base}^{{commit}}", cwd=repository)
-    return git("merge-base", commit, "HEAD", cwd=repository)
+    try:
+        return git("merge-base", commit, "HEAD", cwd=repository)
+    except GitError:
+        raise GitError(f"HEAD and {base} share no history here. A shallow clone needs its full history first") from None
 
 
 def dependencies_changed(repository: Path, commit: str) -> bool:
