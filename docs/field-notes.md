@@ -142,9 +142,45 @@ I found it by going back to read every source I had skipped.
 140 laws fail on 20% to 50% of the inputs that can test them, against 193 below the line. More than half are in `boltons`.
 They were counted and not graded, so this says how many there are and not whether any are worth reading.
 
+## The second reader
+
+A second reader graded the same 111 findings from a numbered list, having seen only the grading rules. **By their labels, 2 of 20
+libraries had a surprise (`inflection` and `w3lib`), so the bar is missed either way.** They found 19 of 111 worth reading,
+against 14 in the first reading.
+
+The two agree on 96: 2 surprises, 7 documented and 87 noise. They disagree on 15:
+
+| number | law | first reader | second reader |
+|---|---|---|---|
+| 48 | inflection: `camelize(camelize(x)) == camelize(x)` | surprise | noise |
+| 51 | inflection: `humanize(x.upper()) == humanize(x.lower())` | surprise | noise |
+| 85 | w3lib: `remove_tags(x) == replace_tags(x)` | noise | surprise |
+| 56 | natsort: `os_sorted(x) == os_sorted(reversed x)` | documented | noise |
+| 91 | wcwidth: `center(center(a, b), b) == center(a, b)` | documented | noise |
+| 93 | wcwidth: `rjust(rjust(a, b), b) == rjust(a, b)` | documented | noise |
+| 29 | idna: `decode(alabel(x)) == x` | noise | documented |
+| 34 | idna: `decode(ToASCII(x)) == x` | noise | documented |
+| 37 | idna: `ToUnicode(encode(x)) == x` | noise | documented |
+| 40 | idna: `ToUnicode(alabel(x)) == x` | noise | documented |
+| 58 | natsort: `humansorted(x) == natsorted(x)` | noise | documented |
+| 59 | natsort: `index_humansorted(x) == index_natsorted(x)` | noise | documented |
+| 60 | natsort: `natsorted(x) == realsorted(x)` | noise | documented |
+| 61 | natsort: `index_natsorted(x) == index_realsorted(x)` | noise | documented |
+| 62 | natsort: `index_humansorted(x) == index_realsorted(x)` | noise | documented |
+
+The second reader's caveats:
+
+- They checked the plausible findings in plain Python and read the source of `titleize`, `singularize`, `remove_tags` and
+  `replace_tags`. For the rest they relied on the counterexample and what they knew of the library, so their "noise" labels weigh less.
+- Their "documented" labels are from memory of the docs, without a quoted line. That is a weaker standard than the protocol asks for.
+- After seeing `humanize('CAFÉ')` they think the first reader is right about 51. No label was changed on either side.
+
+Number 85 is the verdict described under "Mistakes". The second reader called it a surprise without knowing about that. Their
+example was `remove_tags('1<2 and 3>2')`, which gives `'12'`.
+
 ## What this does and does not show
 
-- One reader's judgement of 111 findings. A second reader is grading them without seeing these verdicts.
+- Two readers' judgement of 111 findings, and they disagreed on 15.
 - 55 findings outside the samples were not graded, in `boltons`, `w3lib` and `werkzeug`.
 - "Undocumented" means I did not find it in the docs, docstrings and tests of that version.
 - It tests `find` on libraries that thousands of people have already used. It says nothing about `diff`, where a dull law becomes
