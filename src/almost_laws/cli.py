@@ -2,14 +2,8 @@ import argparse
 import json
 import sys
 
+from almost_laws.find import describe, summarize
 from almost_laws.survey import SurveyError, survey
-
-
-def describe(law: dict) -> str:
-    text = f"{law['statement']}    [{law['kind']}]"
-    if law["status"] == "held":
-        return f"{text}\n    held {law['told']} times"
-    return f"{text}\n    failed {law['broke']} of {law['told']}, smallest: {', '.join(law['counterexample'])}"
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -20,6 +14,7 @@ def main(argv: list[str] | None = None) -> int:
     find.add_argument("--path", action="append", default=[], help="directory to import it from; repeatable")
     find.add_argument("--tries", type=int, default=1000)
     find.add_argument("--json", action="store_true", help="print the whole survey as JSON")
+    find.add_argument("--all", action="store_true", help="list every law on its own, even the dull ones")
     options = parser.parse_args(argv)
     try:
         report = survey(options.module, options.path, options.tries)
@@ -29,11 +24,14 @@ def main(argv: list[str] | None = None) -> int:
     if options.json:
         print(json.dumps(report, indent=2))
         return 0
-    for status, title in (("almost", "Almost laws (look here first)"), ("held", "Laws")):
-        laws = [law for law in report["laws"] if law["status"] == status]
-        print(f"{title}: {len(laws)}\n")
-        for law in laws:
-            print(f"  {describe(law)}\n")
+    if options.all:
+        for status, title in (("almost", "Almost laws (look here first)"), ("held", "Laws")):
+            laws = [law for law in report["laws"] if law["status"] == status]
+            print(f"{title}: {len(laws)}\n")
+            for law in laws:
+                print(f"  {describe(law)}\n")
+    else:
+        print(summarize(report))
     for name, reason in report["skipped"].items():
         print(f"skipped {name}: {reason}")
     return 0
