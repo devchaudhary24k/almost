@@ -138,3 +138,27 @@ def test_half_of_the_inputs_are_examples():
     drawn = [x for (x,) in cases(["str"], 200, 0, examples=[f"EUR {i}" for i in range(500)] + [7])]
     assert 70 < sum(x.startswith("EUR ") for x in drawn) < 130
     assert any("EUR 1" in x for (x,) in cases(["list[str]"], 50, 0, examples=["EUR 1"]))
+
+
+def test_real_arguments_come_before_other_values_nearby(tmp_path):
+    (tmp_path / "test_money.py").write_text("""
+TABLE = ["EUR 1", "EUR 2"]
+
+@pytest.mark.parametrize(("text", "answer"), [("EUR 3", "three"), pytest.param("EUR 4", "four")])
+def test_rows(text, answer):
+    assert Money(text).word == answer, "message"
+
+@pytest.mark.parametrize("text", TABLE)
+def test_table(text):
+    Money(text)
+
+def test_loop():
+    again = "EUR 7"
+    for text, _ in [("EUR 5", "five"), ("EUR 6", "six")]:
+        Money(text), Money(text=again), few("a") == "b"
+    [Money(f"EUR {i}") for i in (8, 9)], Money("EUR 10"), Money("EUR 11")
+""")
+    found = gather([tmp_path])
+    assert {f"EUR {i}" for i in (1, 2, 3, 4, 5, 6, 7, 10, 11)} <= set(found["Money"])
+    assert set(found["Money"]).isdisjoint({"three", "four", "five", "six", "message"})
+    assert {"a", "b"} <= set(found["few"])  # too few real ones, so everything nearby may help
