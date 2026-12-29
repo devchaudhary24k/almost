@@ -67,6 +67,7 @@ def diff(options: argparse.Namespace) -> int:
     commit = revisions.fork_point(root, options.base)
     python = options.python or project_python()
     with revisions.unpacked(root, commit) as tree:
+        revisions.add_generated(root, tree, [path / options.module.partition(".")[0] for path in paths])
         before = Side([tree / path.relative_to(root) for path in paths], options.before_python or python)
         result = compare(options.module, before, Side(paths, python), options.tries, examples=[tree])
     result["base"] = commit

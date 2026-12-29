@@ -4,10 +4,11 @@ Uses `git archive`, so the user's checkout, index and worktree list are never to
 """
 
 import contextlib
+import shutil
 import subprocess
 import tarfile
 import tempfile
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from pathlib import Path
 
 DEPENDENCY_FILES = ("pyproject.toml", "uv.lock", "poetry.lock", "pdm.lock", "setup.py", "setup.cfg", "requirements*.txt")
@@ -39,6 +40,20 @@ def fork_point(repository: Path, base: str) -> str:
 
 def dependencies_changed(repository: Path, commit: str) -> bool:
     return bool(git("diff", "--name-only", commit, "--", *(f":(glob)**/{name}" for name in DEPENDENCY_FILES), cwd=repository))
+
+
+def add_generated(repository: Path, tree: Path, packages: Iterable[Path]) -> None:
+    """Give an old tree the files that git ignores, such as a `_version.py` made by the build. No commit has them."""
+    inside = [str(package.relative_to(repository)) for package in packages if package.is_dir()]
+    if not inside:
+        return
+    ignored = git("ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--", *inside, cwd=repository)
+    for name in filter(None, ignored.split("\0")):
+        source, target = repository / name, tree / name
+        if "__pycache__" in source.parts or source.is_symlink() or not source.is_file() or target.exists():
+            continue
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, target)
 
 
 @contextlib.contextmanager
