@@ -1,11 +1,13 @@
-"""Runs in its own process: import the module, interrogate its functions, print JSON lines.
+"""Runs in its own process: import modules, interrogate their functions.
 
-First every function auditions alone, so that one which hangs or reaches outside is
-dropped before it can be paired with an innocent one. The parent (survey.py) kills
-this process if it goes quiet, then restarts it without the culprit.
+The parent (survey.py) sends one JSON request per line and gets one JSON reply per line.
+It kills this process if it goes quiet, then starts another without the culprit.
 """
 
 import contextlib
+import datetime
+import functools
+import hashlib
 import importlib
 import inspect
 import itertools
@@ -19,12 +21,21 @@ import types
 import typing
 
 from almost_laws import guard
+from almost_laws.answers import show
 from almost_laws.shapes import SHAPES, Shape
 from almost_laws.values import KINDS, cases, same, shrink
 
 MIN_EVIDENCE = 30
 NEARLY = 0.2  # a law that fails more often than this was never a law
 MAX_SIGNATURES = 3
+MARKS = {True: "+", False: "-", None: "."}
+FUNCTIONS = (types.FunctionType, type(functools.lru_cache(len)))
+
+
+def status(told: int, broke: int) -> str:
+    if told < MIN_EVIDENCE:
+        return "unknown"
+    return "held" if not broke else "almost" if broke / told <= NEARLY else "broken"
 
 
 def public_functions(module_name: str) -> dict[str, types.FunctionType]:
@@ -95,119 +106,187 @@ def _verdict(shape: Shape, functions: list, args: tuple) -> bool | None:
         return None
 
 
-def judge(shape: Shape, functions: list, kinds: tuple[str, ...], tries: int, seed: int, beat: typing.Callable) -> dict | None:
-    told = broke = 0
-    counterexample = None
-    for args in cases(kinds, tries, seed):
-        beat()
-        verdict = _verdict(shape, functions, args)
-        if verdict is None:
-            continue
-        told += 1
-        if not verdict:
-            broke += 1
-            counterexample = min(counterexample or args, args, key=lambda a: len(repr(a)))
-        if told == MIN_EVIDENCE and broke > told / 2:
-            break
-    if told < MIN_EVIDENCE:
+def _statement(shape: Shape, names: list[str]) -> str:
+    short = dict(zip("fg", names, strict=False))
+    return re.sub(r"\b[fg](?=\()", lambda m: short[m[0]].rpartition(".")[2], shape.statement)
+
+
+def _answer(function, args: tuple) -> str | None:
+    """What came back, as text. None: too slow, or nothing we can compare."""
+    try:
+        return show(guard.call(function, *args))
+    except guard.Slow:
         return None
-    status = "held" if not broke else "almost" if broke / told <= NEARLY else "broken"
-    if counterexample:
-        counterexample = shrink(counterexample, lambda a: _verdict(shape, functions, a) is False)
-    return {
-        "status": status,
-        "told": told,
-        "broke": broke,
-        "counterexample": counterexample and [repr(a) for a in counterexample],
-    }
+    except Exception as error:
+        return f"raises {type(error).__name__}"
 
 
-def _statement(shape: Shape, name: str, other: str | None) -> str:
-    names = {"f": name, "g": other}
-    return re.sub(r"\b[fg](?=\()", lambda m: names[m[0]].rpartition(".")[2], shape.statement)
+def _read(args: list[str]) -> tuple:
+    return tuple(eval(text, {"datetime": datetime}) for text in args)  # reprs of our own values, from our own parent
 
 
 class Worker:
-    def __init__(self, request: dict, out: typing.TextIO):
-        self.request, self.out = request, out
-        self.functions = public_functions(request["module"])
-        self.skipped = set(request["skipped"])
-        self.cast = {name: [tuple(s) for s in signatures] for name, signatures in request["cast"].items()}
+    """Each public method answers one kind of request."""
+
+    def __init__(self, out: typing.TextIO):
+        self.out = out
+        self.functions: dict[str, typing.Callable] = {}
+        self.first_name: dict[int, str] = {}
         self.last_said = 0.0
 
-    def say(self, **message) -> None:
+    def say(self, message: dict) -> None:
         self.last_said = time.monotonic()
         print(json.dumps(message), file=self.out, flush=True)
 
     def beat(self) -> None:
         if time.monotonic() - self.last_said > 1:
-            self.say(beat=True)
+            self.say({"beat": True})
 
-    def drop(self, name: str, reason: str) -> None:
-        self.skipped.add(name)
-        self.say(skipped=name, reason=reason)
+    def hello(self, path: list[str]) -> dict:
+        sys.path[:0] = path
+        questions = repr([list(cases((kind,), 50, 0)) for kind in KINDS])
+        return {"questions": hashlib.sha256(questions.encode()).hexdigest()}
 
-    def run(self) -> None:
-        self.say(functions=list(self.functions))
-        for name, function in self.functions.items():
-            if name in self.skipped or name in self.cast:
+    def load(self, module: str) -> dict:
+        """Import one module. List its public functions and submodules."""
+        guard.forget()
+        try:
+            with guard.importing():
+                loaded = importlib.import_module(module)
+        except BaseException as error:  # a script may call sys.exit() when imported
+            return {"failed": guard.refusal() or f"{type(error).__name__}: {error}"}
+        package, functions = module.partition(".")[0], {}
+        for attribute, value in sorted(vars(loaded).items()):
+            if attribute.startswith("_") or not isinstance(value, FUNCTIONS) or not value.__module__:
                 continue
-            self.say(blame=name)
-            try:
-                self.cast[name] = signatures(function, self.beat)
-                self.say(cast=name, signatures=self.cast[name])
-            except guard.Dropped as dropped:
-                self.drop(name, dropped.reason)
-        for name in self.cast:
-            if name not in self.skipped and name not in self.request["finished"]:
-                self.interrogate(name)
-                self.say(finished=name)
-        self.say(done=True)
+            if value.__module__ == package or value.__module__.startswith(f"{package}."):
+                name = f"{module}.{attribute}"
+                self.functions[name] = value
+                functions[name] = {
+                    "first": self.first_name.setdefault(id(value), name),
+                    "home": value.__module__ == module,
+                    "source": self.source(value),
+                }
+        others = [f"{module}.{a}" for a, value in vars(loaded).items() if callable(value) and f"{module}.{a}" not in functions]
+        path = getattr(loaded, "__path__", None)
+        found = pkgutil.iter_modules(path, f"{module}.") if path else []
+        children = [m.name for m in found if not (last := m.name.rpartition(".")[2]).startswith("_") and last != "tests"]
+        return {
+            "functions": functions,
+            "others": others,
+            "children": children,
+            "file": getattr(loaded, "__file__", None) or next(iter(path or []), None),
+        }
 
-    def interrogate(self, name: str) -> None:
-        for signature in self.cast[name]:
-            for shape in SHAPES:
-                fits = shape.arity == len(signature) and len(set(signature)) == 1
-                if not fits or (shape.kinds and signature[0] not in shape.kinds):
-                    continue
-                for other in list(self.cast) if shape.pair else [None]:
-                    if other == name or other in self.skipped:
-                        continue
-                    involved = [name] if other is None else [name, other]
-                    self.say(blame=involved[-1])
-                    functions = [self.functions[n] for n in involved]
-                    kinds = signature[:1] * shape.takes
-                    try:
-                        verdict = judge(shape, functions, kinds, self.request["tries"], self.request["seed"], self.beat)
-                    except guard.Dropped as dropped:
-                        culprit = other if other and dropped.function is self.functions[other] else name
-                        self.drop(culprit, dropped.reason)
-                        if culprit == name:
-                            return
-                        continue
-                    if verdict:
-                        statement = _statement(shape, name, other)
-                        self.say(
-                            law={
-                                "shape": shape.name,
-                                "functions": involved,
-                                "kind": signature[0],
-                                "statement": statement,
-                                **verdict,
-                            }
-                        )
+    def source(self, function) -> str | None:
+        try:
+            return hashlib.sha256(inspect.getsource(function).encode()).hexdigest()
+        except (OSError, TypeError, SyntaxError):
+            return None
+
+    def audition(self, names: list[str]) -> dict:
+        return {"signatures": signatures(self.functions[names[0]], self.beat)}
+
+    def verdicts(self, shape: str, names: list[str], kind: str, tries: int, seed: int, stop: bool) -> dict:
+        """One mark per input. `stop`: give up early on a law that is clearly not one."""
+        return {"marks": "".join(MARKS[v] for _, v in self._interrogate(shape, names, kind, tries, seed, stop))}
+
+    def _interrogate(self, shape, names, kind, tries, seed, stop):
+        shape, functions = SHAPE[shape], [self.functions[n] for n in names]
+        told = broke = 0
+        for args in cases((kind,) * shape.takes, tries, seed):
+            self.beat()
+            verdict = _verdict(shape, functions, args)
+            yield args, verdict
+            told += verdict is not None
+            broke += verdict is False
+            if stop and verdict is not None and told == MIN_EVIDENCE and broke > told / 2:
+                return
+
+    def judge(self, shape: str, names: list[str], kind: str, tries: int, seed: int) -> dict:
+        """The whole story of one law, for a survey."""
+        told = broke = 0
+        counterexample = None
+        for args, verdict in self._interrogate(shape, names, kind, tries, seed, True):
+            told += verdict is not None
+            if verdict is False:
+                broke += 1
+                counterexample = min(counterexample or args, args, key=lambda a: len(repr(a)))
+        if told < MIN_EVIDENCE:
+            return {"law": None}
+        if counterexample:
+            functions = [self.functions[n] for n in names]
+            counterexample = shrink(counterexample, lambda a: _verdict(SHAPE[shape], functions, a) is False)
+        return {
+            "law": {
+                "shape": shape,
+                "functions": names,
+                "kind": kind,
+                "statement": _statement(SHAPE[shape], names),
+                "status": status(told, broke),
+                "told": told,
+                "broke": broke,
+                "counterexample": counterexample and [repr(a) for a in counterexample],
+            }
+        }
+
+    def explain(self, shape: str, names: list[str], args: list[str]) -> dict:
+        """Check a law on one input, and list every call that took."""
+        functions = [self.functions[n] for n in names]
+        guard.trace = []
+        try:
+            verdict = _verdict(SHAPE[shape], functions, _read(args))
+            calls = [self._told(functions, names, *entry) for entry in guard.trace]
+        finally:
+            guard.trace = None
+        return {"mark": MARKS[verdict], "calls": calls, "statement": _statement(SHAPE[shape], names)}
+
+    def _told(self, functions, names, function, args, result) -> list[str]:
+        given = ", ".join(show(a) or f"<{type(a).__name__}>" for a in args)
+        if function in functions:
+            asked = f"{names[functions.index(function)].rpartition('.')[2]}({given})"
+        else:  # a shape's own helper, which hands back the argument
+            asked = f"{given} after the call"
+        if isinstance(result, guard.Slow):
+            return [asked, "too slow"]
+        if isinstance(result, Exception):
+            return [asked, f"raises {type(result).__name__}"]
+        return [asked, show(result) or f"<{type(result).__name__}>"]
+
+    def answers(self, names: list[str], kinds: list[str], tries: int, seed: int) -> dict:
+        function, found = self.functions[names[0]], []
+        for args in cases(tuple(kinds), tries, seed):
+            self.beat()
+            first, second = _answer(function, args), _answer(function, args)
+            if first != second and None not in (first, second):
+                raise guard.Dropped(function, guard.UNSTEADY)
+            found.append(None if second is None else first)
+        return {"answers": found}
+
+    def answer(self, names: list[str], args: list[str]) -> dict:
+        return {"answer": _answer(self.functions[names[0]], _read(args))}
+
+
+SHAPE = {shape.name: shape for shape in SHAPES}
 
 
 def main() -> None:
-    request = json.loads(sys.argv[1])
-    sys.path[:0] = request["path"]
-    out = os.fdopen(os.dup(1), "w")  # ours alone: the code under test may print
-    os.dup2(os.open(os.devnull, os.O_WRONLY), 1)
-    worker = Worker(request, out)
+    # Both ours alone: the code under test may print, or ask for input.
+    requests, out = os.fdopen(os.dup(0)), os.fdopen(os.dup(1), "w")
+    nothing = os.open(os.devnull, os.O_RDWR)
+    os.dup2(nothing, 0)
+    os.dup2(nothing, 1)
+    for name in [n for n in sys.modules if n.partition(".")[0] == "almost_laws"]:
+        del sys.modules[name]  # so that another revision of Almost can be surveyed too
     guard.install()
-    worker.run()
+    worker = Worker(out)
+    for line in requests:
+        request = json.loads(line)
+        names = request.get("names", [])
+        try:
+            reply = getattr(worker, request.pop("do"))(**request)
+        except guard.Dropped as dropped:
+            culprits = [n for n in names if worker.functions[n] is dropped.function]
+            reply = {"dropped": (culprits or names)[0], "reason": dropped.reason, "haunted": dropped.haunted}
+        worker.say(reply)
     os._exit(0)  # the code under test may have left threads behind
-
-
-if __name__ == "__main__":
-    main()

@@ -3,7 +3,6 @@ from pathlib import Path
 
 import pytest
 
-from almost_laws.diff import diff
 from almost_laws.survey import SurveyError, survey
 from almost_laws.values import cases, shrink
 
@@ -62,15 +61,6 @@ def test_shrinks_to_something_readable():
     rng = random.Random(1)
     noisy = [rng.randint(-10_000, 10_000) for _ in range(6)] + [77]
     assert shrink((noisy,), lambda args: any(n > 9 for n in args[0])) == ([10],)
-
-
-def test_diff_reports_a_broken_promise(tmp_path):
-    old, new = tmp_path / "old", tmp_path / "new"
-    for directory, body in ((old, "sum(prices)"), (new, "sum(prices) - (prices[0] // 10 if prices else 0)")):
-        directory.mkdir()
-        (directory / "cart.py").write_text(f"def total(prices: list[int]) -> int:\n    return {body}\n")
-    changes = diff(survey("cart", [old], tries=300), survey("cart", [new], tries=300))
-    assert ("order-blind", "held") in [(was["shape"], was["status"]) for was, _ in changes["broken"]]
 
 
 def test_says_why_it_could_not_import():

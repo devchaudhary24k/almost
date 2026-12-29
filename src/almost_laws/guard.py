@@ -4,28 +4,42 @@ Almost calls functions it has never seen with random arguments. One of them coul
 be `delete(path)`. A Python audit hook refuses writes, processes and sockets, and
 the function that tried is dropped from the survey.
 
+Importing gets a gentler rule. Loading a C library or setting an environment variable
+is normal there, and a refusal looks like a read-only machine, which many packages
+already cope with.
+
 This stops accidents. It is not a sandbox against hostile code.
 """
 
+import _thread
+import contextlib
 import copy
+import importlib
 import os
+import resource
 import signal
 import sys
-from collections.abc import Callable
+import threading
+from collections.abc import Callable, Iterator
 from typing import Any
 
 FORBIDDEN = {
-    "os.chflags", "os.chmod", "os.chown", "os.exec", "os.fork", "os.forkpty", "os.kill", "os.killpg",
-    "os.link", "os.lockf", "os.mkdir", "os.posix_spawn", "os.putenv", "os.remove", "os.removexattr",
+    "os.chdir", "os.chflags", "os.chmod", "os.chown", "os.exec", "os.fork", "os.forkpty", "os.kill", "os.killpg",
+    "os.link", "os.lockf", "os.mkdir", "os.mkfifo", "os.mknod", "os.posix_spawn", "os.putenv", "os.remove", "os.removexattr",
     "os.rename", "os.rmdir", "os.setxattr", "os.spawn", "os.startfile", "os.symlink", "os.system",
     "os.truncate", "os.unsetenv", "os.utime", "pty.spawn", "signal.pthread_kill", "sqlite3.connect",
-    "subprocess.Popen", "webbrowser.open",
+    "subprocess.Popen", "_posixsubprocess.fork_exec", "webbrowser.open",
 }  # fmt: skip
 FORBIDDEN_FAMILIES = ("socket.", "shutil.", "tempfile.", "ctypes.", "ftplib.", "smtplib.", "urllib.", "winreg.")
+FINE_WHEN_IMPORTING = ("ctypes.", "os.putenv", "os.unsetenv", "socket.__new__", "socket.gethostname")
 WRITE_FLAGS = os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_APPEND
 
-
+SECONDS = 0.5
+MEMORY = 2 << 30  # bytes. Linux only: macOS does not enforce it
+FILE_SIZE = 10 << 20  # bytes. Mostly for a function that never stops printing errors
+UNAUDITED = (("os", "mkfifo"), ("os", "mknod"), ("_posixsubprocess", "fork_exec"))  # Python has no audit event for these
 MAX_STRIKES = 5
+UNSTEADY = "gives a different answer each time"
 
 
 class Touched(BaseException):
@@ -39,27 +53,60 @@ class Slow(BaseException):
 class Dropped(BaseException):
     """We are done with this function. `function` is the culprit, which may not be the one being judged."""
 
-    def __init__(self, function: Callable, reason: str):
+    def __init__(self, function: Callable, reason: str, haunted: bool = False):
         super().__init__(reason)
         self.function, self.reason = function, reason
+        self.haunted = haunted  # something of it still runs, so this process should not be used again
 
 
 _strikes: dict[Callable, int] = {}
-_active = False
+_doing: str | None = None  # "importing", "calling", or None when only our own code runs
 _touched: str | None = None
+trace: list[tuple[Callable, tuple, Any]] | None = None  # when a list, `call` notes what it asked and what came back
 
 
 def _hook(event: str, args: tuple) -> None:
     global _touched
-    if not _active:
-        return
+    ours = _thread.get_ident() == threading.main_thread().ident
+    if ours and not _doing:
+        return  # but other threads are never ours, and may outlive the call that started them
     if event == "open":
-        bad = isinstance(args[2], int) and args[2] & WRITE_FLAGS
+        bad = isinstance(args[2], int) and args[2] & WRITE_FLAGS and args[0] != os.devnull
     else:
         bad = event in FORBIDDEN or event.startswith(FORBIDDEN_FAMILIES)
-    if bad:
+    if not bad or (_doing != "calling" and event.startswith(FINE_WHEN_IMPORTING)):
+        return
+    if _doing:
         _touched = event
-        raise Touched(event)
+    raise Touched(event) if ours and _doing == "calling" else PermissionError(f"Almost refused {event}")
+
+
+def _audited(name: str, original: Callable) -> Callable:
+    def audited(*args, **kwargs):
+        _hook(name, args)
+        return original(*args, **kwargs)
+
+    return audited
+
+
+@contextlib.contextmanager
+def importing() -> Iterator[None]:
+    global _doing
+    _doing = "importing"
+    try:
+        yield
+    finally:
+        _doing = None
+
+
+def forget() -> None:
+    global _touched
+    _touched = None
+
+
+def refusal() -> str | None:
+    """Why the last import was refused, if it was."""
+    return _touched and f"touches the outside world when imported ({_touched})"
 
 
 def _alarm(*_):
@@ -69,16 +116,35 @@ def _alarm(*_):
 def install() -> None:
     """Call once, in a worker process. Audit hooks cannot be removed."""
     sys.addaudithook(_hook)
+    for module, name in UNAUDITED:
+        loaded = importlib.import_module(module)
+        if hasattr(loaded, name):
+            setattr(loaded, name, _audited(f"{module}.{name}", getattr(loaded, name)))
+    for limit, size in ((resource.RLIMIT_DATA, MEMORY), (resource.RLIMIT_FSIZE, FILE_SIZE)):
+        with contextlib.suppress(OSError, ValueError):
+            resource.setrlimit(limit, (size, resource.getrlimit(limit)[1]))
     signal.signal(signal.SIGALRM, _alarm)
 
 
-def call(function: Callable, *args: Any, seconds: float = 0.5) -> Any:
+def call(function: Callable, *args: Any) -> Any:
     """Call with private copies of the arguments, a time limit, and no outside world."""
-    global _active, _touched
-    args = copy.deepcopy(args)
+    try:
+        result = _call(function, copy.deepcopy(args))
+    except (Exception, Slow) as error:
+        if trace is not None:
+            trace.append((function, args, error))
+        raise
+    if trace is not None:
+        trace.append((function, args, result))
+    return result
+
+
+def _call(function: Callable, args: tuple) -> Any:
+    global _doing, _touched
     _touched = None
-    signal.setitimer(signal.ITIMER_REAL, seconds)
-    _active = True
+    threads = _thread._count()
+    signal.setitimer(signal.ITIMER_REAL, SECONDS)
+    _doing = "calling"
     try:
         result = function(*args)
     except Slow:
@@ -86,9 +152,15 @@ def call(function: Callable, *args: Any, seconds: float = 0.5) -> Any:
         if _strikes[function] >= MAX_STRIKES:
             raise Dropped(function, "too slow") from None
         raise
+    except MemoryError:
+        raise Dropped(function, "runs out of memory") from None
+    except SystemExit:
+        raise Dropped(function, "exits the program") from None
     finally:
-        _active = False
+        _doing = None
         signal.setitimer(signal.ITIMER_REAL, 0)
         if _touched:  # checked here because a bare `except:` may have swallowed it
-            raise Dropped(function, f"touches the outside world ({_touched})")
+            raise Dropped(function, f"touches the outside world ({_touched})", haunted=_thread._count() > threads)
+    if _thread._count() > threads:
+        raise Dropped(function, "leaves a thread running", haunted=True)
     return result
