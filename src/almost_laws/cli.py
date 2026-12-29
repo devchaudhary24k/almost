@@ -52,6 +52,8 @@ def find(options: argparse.Namespace) -> int:
         print(summarize(report))
     for name, reason in report["skipped"].items():
         print(f"skipped {name}: {reason}")
+    for name, reason in report["unjudged"].items():
+        print(f"not judged {name}: {reason}")
     return 0
 
 

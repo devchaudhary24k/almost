@@ -23,8 +23,8 @@ from tempfile import TemporaryDirectory
 
 from almost_laws.answers import alike
 from almost_laws.survey import ImportFailed, Lost, Session, SurveyError, laws
-from almost_laws.values import cases, shrink
-from almost_laws.worker import SHAPE, status
+from almost_laws.values import cases, merge, shrink
+from almost_laws.worker import status
 
 
 @dataclass(frozen=True)
@@ -56,6 +56,7 @@ class _Comparison:
     def __init__(self, result: dict, old: Session, new: Session, tries: int, seed: int):
         self.result, self.old, self.new, self.tries, self.seed = result, old, new, tries, seed
         self.functions = result["functions"]
+        self.constants: dict[str, tuple] = {}  # from either version, so that both are asked about them
         self.dropped: dict[str, dict[str, str]] = {}  # name: {"before" and/or "after": reason}
 
     def run(self) -> None:
@@ -65,9 +66,9 @@ class _Comparison:
         for name, accepted in signatures.items():
             if name not in self.dropped:
                 self.compare_answers(name, accepted)
-        for shape, names, kind in laws(signatures):
+        for shape, names, kinds in laws(signatures):
             if self.dropped.keys().isdisjoint(names):
-                self.compare_law(shape, names, kind)
+                self.compare_law(shape, names, kinds)
         self.settle(shared)
 
     def ask(self, side: str, do: str, names: list[str], **request) -> dict:
@@ -130,7 +131,8 @@ class _Comparison:
                 except Lost:
                     continue
                 found += [kinds for kinds in reply["signatures"] if kinds not in found]
-                reason = reason or reply.get("reason")
+                self.constants[name] = merge(self.constants.get(name, ()), reply["constants"])
+                reason = reason or reply["reason"]
             if name not in self.dropped:
                 accepted[name] = found
                 if not found:
@@ -140,7 +142,7 @@ class _Comparison:
     def compare_answers(self, name: str, accepted: list) -> None:
         about, differ = self.functions[name], []
         for kinds in accepted:
-            request = {"kinds": kinds, "tries": self.tries, "seed": self.seed}
+            request = {"kinds": kinds, "tries": self.tries, "seed": self.seed, "constants": self.constants[name]}
             answers = []
             for side in ("before", "after"):  # ask both even if one is lost: is it lost on one side, or on both?
                 try:
@@ -149,7 +151,7 @@ class _Comparison:
                     pass
             if len(answers) < 2:
                 return
-            for args, old, new in zip(cases(tuple(kinds), self.tries, self.seed), *answers, strict=True):
+            for args, old, new in zip(cases(**request), *answers, strict=True):
                 about["inputs"] += 1
                 if None in (old, new):
                     about["unclear"] += 1
@@ -171,7 +173,10 @@ class _Comparison:
         example = self.simplest(differ, still_differs)
         if example:
             call = f"{name.rpartition('.')[2]}({', '.join(map(repr, example))})"
-            about["example"] = dict(zip(("call", "before", "after"), (call, *answers_to(example)), strict=True))
+            try:
+                about["example"] = dict(zip(("call", "before", "after"), (call, *answers_to(example)), strict=True))
+            except Lost:
+                pass  # one slow answer too many
         elif name not in self.dropped:
             self.dropped[name] = dict.fromkeys(("before", "after"), "its answers depend on what was asked before")
 
@@ -185,17 +190,18 @@ class _Comparison:
         except Lost:
             return None
 
-    def compare_law(self, shape: str, names: list[str], kind: str) -> None:
-        request = {"shape": shape, "kind": kind, "tries": self.tries, "seed": self.seed}
+    def compare_law(self, shape: str, names: list[str], kinds: tuple[str, ...]) -> None:
+        constants = merge(*(self.constants[name] for name in names))
+        questions = {"kinds": kinds, "tries": self.tries, "seed": self.seed, "constants": constants}
         try:
-            old = self.ask("before", "verdicts", names, stop=True, **request)["marks"]
+            old = self.ask("before", "verdicts", names, shape=shape, stop=True, **questions)["marks"]
             before = {"told": len(old) - old.count("."), "broke": old.count("-")}
             if status(**before) not in ("held", "almost"):
                 return  # never a promise, so nothing to break
-            new = self.ask("after", "verdicts", names, stop=False, **request)["marks"]
+            new = self.ask("after", "verdicts", names, shape=shape, stop=False, **questions)["marks"]
         except Lost:
             return
-        inputs = list(cases((kind,) * SHAPE[shape].takes, self.tries, self.seed))
+        inputs = list(cases(**questions))
         fails = [i for i, (a, b) in enumerate(zip(old, new, strict=True)) if b == "-" != a]
         silent = [i for i, (a, b) in enumerate(zip(old, new, strict=True)) if a == "+" and b == "."]
         if not fails and not silent:
@@ -218,7 +224,11 @@ class _Comparison:
         example = self.simplest([inputs[i] for i in best], still_changed, tidy=bool(fails))
         if example is None:
             return
-        told = [explain(example)[side]["calls"] for side in (0, 1)]
+        try:
+            explained = explain(example)
+        except Lost:
+            return
+        told = [side["calls"] for side in explained]
         calls = {call: {"call": call, "before": None, "after": None} for side in told for call, _ in side}
         for side, answers in zip(("before", "after"), told, strict=True):
             for call, answer in answers:
@@ -227,8 +237,8 @@ class _Comparison:
             {
                 "shape": shape,
                 "functions": names,
-                "kind": kind,
-                "statement": explain(example)[0]["statement"],
+                "kind": ", ".join(dict.fromkeys(kinds)),
+                "statement": explained[0]["statement"],
                 "before": before,
                 "after": {"told": len(new) - new.count("."), "broke": new.count("-")},
                 "newly_fails": len(fails),

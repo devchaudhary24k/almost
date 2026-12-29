@@ -4,99 +4,34 @@ The parent (survey.py) sends one JSON request per line and gets one JSON reply p
 It kills this process if it goes quiet, then starts another without the culprit.
 """
 
-import contextlib
 import datetime
-import functools
 import hashlib
 import importlib
 import inspect
-import itertools
 import json
 import os
 import pkgutil
 import re
 import sys
 import time
-import types
 import typing
 
 from almost_laws import guard
 from almost_laws.answers import show
+from almost_laws.feeding import audition, constants, public
 from almost_laws.shapes import SHAPES, Shape
-from almost_laws.values import KINDS, cases, same, shrink
+from almost_laws.values import KINDS, cases, shrink
 
 MIN_EVIDENCE = 30
 NEARLY = 0.2  # a law that fails more often than this was never a law
-MAX_SIGNATURES = 3
+HOPELESS = 200  # inputs in a row that say nothing about a law, after which we stop asking
 MARKS = {True: "+", False: "-", None: "."}
-FUNCTIONS = (types.FunctionType, type(functools.lru_cache(len)))
 
 
 def status(told: int, broke: int) -> str:
     if told < MIN_EVIDENCE:
         return "unknown"
     return "held" if not broke else "almost" if broke / told <= NEARLY else "broken"
-
-
-def public_functions(module_name: str) -> dict[str, types.FunctionType]:
-    """Public functions defined in the module or, for a package, in its public submodules."""
-    root = importlib.import_module(module_name)
-    names = [module_name]
-    if hasattr(root, "__path__"):
-        found = pkgutil.walk_packages(root.__path__, f"{module_name}.", onerror=lambda _: None)
-        names += [m.name for m in found if not any(p.startswith("_") or p == "tests" for p in m.name.split("."))]
-    functions, seen = {}, set()
-    for name in names:
-        try:
-            module = importlib.import_module(name)
-        except Exception:
-            continue  # an optional dependency is missing
-        for attribute, value in sorted(vars(module).items()):
-            ours = isinstance(value, types.FunctionType) and value.__module__.startswith(module_name.split(".")[0])
-            if ours and not attribute.startswith("_") and value not in seen:
-                seen.add(value)
-                functions[f"{name}.{attribute}"] = value
-    return functions
-
-
-def _hinted(annotation) -> list[str] | None:
-    """Kinds an annotation allows, or None when it says nothing we understand."""
-    options = typing.get_args(annotation) if typing.get_origin(annotation) in (typing.Union, types.UnionType) else [annotation]
-    names = [name for name, kind in KINDS.items() if any(o is kind.type or str(o) == name for o in options)]
-    return names or None
-
-
-def signatures(function, beat: typing.Callable) -> list[tuple[str, ...]]:
-    """Work out what to feed a function: from type hints if it has them, by trying things if not."""
-    try:
-        parameters = inspect.signature(function).parameters.values()
-    except (TypeError, ValueError):
-        return []
-    needed = [p for p in parameters if p.default is p.empty and p.kind in (p.POSITIONAL_ONLY, p.POSITIONAL_OR_KEYWORD)]
-    if len(needed) not in (1, 2) or any(p.kind is p.KEYWORD_ONLY and p.default is p.empty for p in parameters):
-        return []
-    try:
-        hints = typing.get_type_hints(function)
-    except Exception:
-        hints = {}
-    options = [_hinted(hints.get(p.name)) or [k for k in KINDS if k != "bool"] for p in needed]
-    accepted = []
-    for kinds in itertools.product(*options):
-        beat()
-        answers = []
-        for args in cases(kinds, 12, seed=0):
-            with contextlib.suppress(Exception, guard.Slow):
-                answers.append(guard.call(function, *args))
-        steady = len(answers) >= 6 and all(same(a, b) for a, b in zip(answers, _again(function, kinds), strict=False))
-        if steady and not all(same(answers[0], a) for a in answers):
-            accepted.append((-len(answers), len(accepted), kinds))
-    return [kinds for *_, kinds in sorted(accepted)[:MAX_SIGNATURES]]
-
-
-def _again(function, kinds):
-    for args in cases(kinds, 12, seed=0):
-        with contextlib.suppress(Exception, guard.Slow):
-            yield guard.call(function, *args)
 
 
 def _verdict(shape: Shape, functions: list, args: tuple) -> bool | None:
@@ -144,7 +79,7 @@ class Worker:
 
     def hello(self, path: list[str]) -> dict:
         sys.path[:0] = path
-        questions = repr([list(cases((kind,), 50, 0)) for kind in KINDS])
+        questions = repr([list(cases((kind,), 50, 0, (3, 0.5, "a"))) for kind in KINDS])
         return {"questions": hashlib.sha256(questions.encode()).hexdigest()}
 
     def load(self, module: str) -> dict:
@@ -155,18 +90,15 @@ class Worker:
                 loaded = importlib.import_module(module)
         except BaseException as error:  # a script may call sys.exit() when imported
             return {"failed": guard.refusal() or f"{type(error).__name__}: {error}"}
-        package, functions = module.partition(".")[0], {}
-        for attribute, value in sorted(vars(loaded).items()):
-            if attribute.startswith("_") or not isinstance(value, FUNCTIONS) or not value.__module__:
-                continue
-            if value.__module__ == package or value.__module__.startswith(f"{package}."):
-                name = f"{module}.{attribute}"
-                self.functions[name] = value
-                functions[name] = {
-                    "first": self.first_name.setdefault(id(value), name),
-                    "home": value.__module__ == module,
-                    "source": self.source(value),
-                }
+        functions = {}
+        for attribute, value in public(loaded):
+            name = f"{module}.{attribute}"
+            self.functions[name] = value
+            functions[name] = {
+                "first": self.first_name.setdefault(id(value), name),
+                "home": value.__module__ == module or attribute in getattr(loaded, "__all__", ()),
+                "source": self.source(value),
+            }
         others = [f"{module}.{a}" for a, value in vars(loaded).items() if callable(value) and f"{module}.{a}" not in functions]
         path = getattr(loaded, "__path__", None)
         found = pkgutil.iter_modules(path, f"{module}.") if path else []
@@ -185,16 +117,19 @@ class Worker:
             return None
 
     def audition(self, names: list[str]) -> dict:
-        return {"signatures": signatures(self.functions[names[0]], self.beat)}
+        function = self.functions[names[0]]
+        signatures, reason = audition(function, self.beat)
+        return {"signatures": signatures, "reason": reason, "constants": constants(function)}
 
-    def verdicts(self, shape: str, names: list[str], kind: str, tries: int, seed: int, stop: bool) -> dict:
+    def verdicts(self, shape: str, names: list[str], stop: bool, **questions) -> dict:
         """One mark per input. `stop`: give up early on a law that is clearly not one."""
-        return {"marks": "".join(MARKS[v] for _, v in self._interrogate(shape, names, kind, tries, seed, stop))}
+        return {"marks": "".join(MARKS[v] for _, v in self._interrogate(shape, names, stop, **questions))}
 
-    def _interrogate(self, shape, names, kind, tries, seed, stop):
+    def _interrogate(self, shape, names, stop, **questions):
+        """`questions` are the arguments of `cases`."""
         shape, functions = SHAPE[shape], [self.functions[n] for n in names]
         told = broke = 0
-        for args in cases((kind,) * shape.takes, tries, seed):
+        for asked, args in enumerate(cases(**questions), 1):
             self.beat()
             verdict = _verdict(shape, functions, args)
             yield args, verdict
@@ -202,12 +137,14 @@ class Worker:
             broke += verdict is False
             if stop and verdict is not None and told == MIN_EVIDENCE and broke > told / 2:
                 return
+            if stop and not told and asked == HOPELESS:
+                return
 
-    def judge(self, shape: str, names: list[str], kind: str, tries: int, seed: int) -> dict:
+    def judge(self, shape: str, names: list[str], **questions) -> dict:
         """The whole story of one law, for a survey."""
         told = broke = 0
         counterexample = None
-        for args, verdict in self._interrogate(shape, names, kind, tries, seed, True):
+        for args, verdict in self._interrogate(shape, names, True, **questions):
             told += verdict is not None
             if verdict is False:
                 broke += 1
@@ -221,7 +158,7 @@ class Worker:
             "law": {
                 "shape": shape,
                 "functions": names,
-                "kind": kind,
+                "kind": ", ".join(dict.fromkeys(questions["kinds"])),
                 "statement": _statement(SHAPE[shape], names),
                 "status": status(told, broke),
                 "told": told,
@@ -253,9 +190,9 @@ class Worker:
             return [asked, f"raises {type(result).__name__}"]
         return [asked, show(result) or f"<{type(result).__name__}>"]
 
-    def answers(self, names: list[str], kinds: list[str], tries: int, seed: int) -> dict:
+    def answers(self, names: list[str], kinds: list[str], tries: int, seed: int, constants: list) -> dict:
         function, found = self.functions[names[0]], []
-        for args in cases(tuple(kinds), tries, seed):
+        for args in cases(kinds, tries, seed, constants):
             self.beat()
             first, second = _answer(function, args), _answer(function, args)
             if first != second and None not in (first, second):

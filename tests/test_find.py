@@ -47,3 +47,9 @@ def test_interchangeable_round_trips_share_a_line():
     printed = text(*(law("round trip", pair, kind="bytes") for pair in ("e d", "e d2", "e2 d", "e2 d2", "z unz")))
     assert "e or e2, then d or d2" in printed
     assert "z, then unz" in printed
+
+
+def test_pairs_are_listed_under_their_own_law():
+    printed = text(law("same answer", "load read"), law("same answer", "a b"))
+    assert "f(x) == g(x)" in printed and "g(f(x)) == x" not in printed
+    assert "load, and read" in printed

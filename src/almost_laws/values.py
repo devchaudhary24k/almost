@@ -4,14 +4,18 @@ Every value comes from a fixed seed. Two versions of a library are always asked
 the same questions, so a law that changed did so because the code changed.
 """
 
+import functools
+import itertools
 import math
 import random
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import Any
 
-ALPHABET = "abcxyzABCXYZ019 _-./:,\t\nßéİ"
+ALPHABET = "abcxyzABCXYZ019 _-./:,\t\nßéİ" + "*?[]%&<>\"'+=#~$(){}!;@|\\"
+NUMERIC = "0123456789.-"
+LONGEST = 200  # do not build anything longer because of a constant
 
 
 @dataclass(frozen=True)
@@ -20,14 +24,22 @@ class Kind:
     type: type
     nasty: tuple
     make: Callable[[random.Random], Any]
+    items: tuple[str, ...] = ()  # kinds of what is inside, for containers
 
 
 def _int(rng):
     return rng.randint(-10, 10) if rng.random() < 0.5 else rng.randint(-10_000, 10_000)
 
 
+def _float(rng):
+    return round(rng.uniform(-1000, 1000), rng.randint(0, 6))
+
+
 def _str(rng):
-    return "".join(rng.choice(ALPHABET) for _ in range(rng.randint(0, 8)))
+    roll = rng.random()
+    if roll < 0.1:  # long enough to wrap, truncate or overflow something
+        return " ".join("".join(rng.choices(ALPHABET, k=rng.randint(1, 12))) for _ in range(rng.randint(8, 20)))
+    return "".join(rng.choices(NUMERIC if roll < 0.25 else ALPHABET, k=rng.randint(0, 8)))
 
 
 def _bytes(rng):
@@ -36,6 +48,10 @@ def _bytes(rng):
 
 def _list(item):
     return lambda rng: [item(rng) for _ in range(rng.randint(0, 6))]
+
+
+def _dict(key):
+    return lambda rng: {key(rng): _int(rng) for _ in range(rng.randint(0, 4))}
 
 
 KINDS = {
@@ -47,18 +63,39 @@ KINDS = {
             "float",
             float,
             (0.0, 1.0, -1.0, 0.5, 2.675, 1e-9, 1e9),
-            lambda rng: round(rng.uniform(-1000, 1000), rng.randint(0, 6)),
+            _float,
         ),
-        Kind("str", str, ("", " ", "a", "A", "0", "ß", "a b", "a-b", "a.b", "a/b", "\n"), _str),
-        Kind("bytes", bytes, (b"", b"\x00", b"a", b"\xff"), _bytes),
-        Kind("list[int]", list, ([], [0], [1, 1], [2, 1]), _list(_int)),
-        Kind("list[str]", list, ([], [""], ["a", "a"], ["b", "a"]), _list(_str)),
         Kind(
-            "dict[str, int]",
-            dict,
-            ({}, {"": 0}, {"a": 1}),
-            lambda rng: {_str(rng): _int(rng) for _ in range(rng.randint(0, 4))},
+            "str",
+            str,
+            (
+                "",
+                " ",
+                "a",
+                "A",
+                "0",
+                "ß",
+                "a b",
+                "a-b",
+                "a.b",
+                "a/b",
+                "\n",
+                "*",
+                "&",
+                "<a>",
+                "%20",
+                "a=1&b=2",
+                "1.0",
+                "2024-02-29",
+            ),
+            _str,
         ),
+        Kind("bytes", bytes, (b"", b"\x00", b"a", b"\xff"), _bytes),
+        Kind("list[int]", list, ([], [0], [1, 1], [2, 1]), _list(_int), ("int",)),
+        Kind("list[float]", list, ([], [0.0], [0.5, 0.5], [0.1, 0.2, 0.3]), _list(_float), ("float",)),
+        Kind("list[str]", list, ([], [""], ["a", "a"], ["b", "a"]), _list(_str), ("str",)),
+        Kind("dict[str, int]", dict, ({}, {"": 0}, {"a": 1}), _dict(_str), ("str", "int")),
+        Kind("dict[int, int]", dict, ({}, {0: 0}, {1: 2}), _dict(_int), ("int", "int")),
         Kind(
             "date",
             date,
@@ -69,10 +106,56 @@ KINDS = {
 }
 
 
-def cases(kinds: tuple[str, ...], count: int, seed: int) -> Iterator[tuple]:
-    """Yield `count` argument tuples. Repeated arguments are common on purpose: ties break laws."""
+def _hints(kind: Kind, constants: Iterable, rng: random.Random) -> list:
+    """Values of this kind on and around constants from the code under test: `if len(x) > 10` deserves an 11."""
+    hints: list = []
+    for constant in constants:
+        if isinstance(constant, str):
+            if kind.type is str:
+                hints += [constant, f"a{constant}b"]
+            elif kind.type is bytes:
+                hints += [constant.encode(errors="replace"), f"a{constant}b".encode(errors="replace")]
+            continue
+        for near in (constant - 1, constant, constant + 1):
+            if kind.type in (int, float):
+                hints.append(kind.type(near))
+            elif kind.type in (str, bytes, list, dict) and isinstance(near, int) and 0 < near <= LONGEST:
+                long: Any = kind.type()
+                for _ in range(20 * near):  # keep adding random pieces until it is long enough
+                    if len(long) >= near:
+                        break
+                    long = {**long, **kind.make(rng)} if kind.type is dict else long + kind.make(rng)
+                hints.append(dict(list(long.items())[:near]) if kind.type is dict else long[:near])
+    return hints
+
+
+def merge(*constants: Iterable) -> tuple:
+    """Every constant once, in an order that does not depend on who had it."""
+    return tuple(c for _, c in sorted({(type(c).__name__, c) for some in constants for c in some}))
+
+
+def cases(kinds: Iterable[str], tries: int, seed: int, constants: Iterable = ()) -> Iterator[tuple]:
+    """Yield up to `tries` different argument tuples. Fewer when there are not that many, as with bools.
+
+    Equal arguments within a tuple are common on purpose: ties break laws. `constants` are numbers and
+    strings to try values around. To compare two versions, pass the same ones for both.
+    """
+    shared = _cases(tuple(kinds), tries, seed, tuple(constants))
+    shared[0], ours = itertools.tee(shared[0])
+    return ours
+
+
+@functools.lru_cache(maxsize=256)  # many functions get the same questions, so make each one once
+def _cases(*questions) -> list[Iterator[tuple]]:
+    return [_make_cases(*questions)]
+
+
+def _make_cases(kinds: tuple[str, ...], tries: int, seed: int, constants: tuple) -> Iterator[tuple]:
     rng = random.Random(f"{seed}:{','.join(kinds)}")
-    for _ in range(count):
+    hints = {name: _hints(KINDS[name], constants, rng) for name in dict.fromkeys(kinds)} if constants else {}
+    seen: set[str] = set()
+    repeats = 0
+    while len(seen) < tries and repeats < 100:
         args: list = []
         for position, name in enumerate(kinds):
             kind = KINDS[name]
@@ -82,15 +165,26 @@ def cases(kinds: tuple[str, ...], count: int, seed: int) -> Iterator[tuple]:
                 args.append(rng.choice(twins))
             elif roll < 0.35:
                 args.append(rng.choice(kind.nasty))
+            elif hints.get(name) and roll < 0.55:
+                args.append(rng.choice(hints[name]))
             else:
                 args.append(kind.make(rng))
+        if repr(args) in seen:
+            repeats += 1
+            continue
+        repeats = 0
+        seen.add(repr(args))
         yield tuple(args)
 
 
 def same(a: Any, b: Any) -> bool:
-    """Equality that forgives float rounding and treats NaN as equal to itself."""
-    if isinstance(a, float) and isinstance(b, float):
-        return (math.isnan(a) and math.isnan(b)) or math.isclose(a, b, rel_tol=1e-9, abs_tol=1e-9)
+    """Equality that forgives float rounding and treats NaN as equal to itself. True is not 1."""
+    if isinstance(a, bool) != isinstance(b, bool):
+        return False
+    if isinstance(a, (int, float)) and isinstance(b, (int, float)) and float in (type(a), type(b)):
+        if abs(a) > 1e300 or abs(b) > 1e300:
+            return a == b  # an int may be too big to become a float
+        return a != a and b != b or math.isclose(a, b, rel_tol=1e-9, abs_tol=1e-12)
     if type(a) is type(b) and isinstance(a, (list, tuple)):
         return len(a) == len(b) and all(map(same, a, b))
     if type(a) is type(b) and isinstance(a, dict):
@@ -123,6 +217,9 @@ def simpler(value: Any) -> Iterator[Any]:
             if size:
                 for start in range(0, len(value), size):
                     yield value[:start] + value[start + size :]
+        for kind in KINDS.values():  # one odd character often says more than several plain ones
+            if kind.type is type(value) and not kind.items:
+                yield from (nasty for nasty in kind.nasty if len(nasty) < len(value))
         plain = {str: ["a", "0", "A"], bytes: [b"a", b"\x00"]}.get(type(value))
         for i, item in enumerate(value):
             if plain is None:
