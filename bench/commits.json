@@ -1,0 +1,676 @@
+[
+ {
+  "library": "mahmoud/boltons",
+  "commit": "4e5faa3d7e4008d89e0d8bf1ea87b6d9a061a16d",
+  "expected": "loud",
+  "title": "Fix spooled stream write compatibility and backwards text seeks (#513)",
+  "modules": [
+   "boltons.ioutils"
+  ]
+ },
+ {
+  "library": "mahmoud/boltons",
+  "commit": "e00c10a809525027b8167fbb7ac233cfc25a01f5",
+  "expected": "loud",
+  "title": "setutils, listutils: streamline bulk removal and fix list bounds (#440)",
+  "modules": [
+   "boltons.listutils",
+   "boltons.setutils"
+  ]
+ },
+ {
+  "library": "mahmoud/boltons",
+  "commit": "ec1ff9f6728f5f857402b294c218be731c62af5f",
+  "expected": "loud",
+  "title": "Fix issupserset typo in _ComplementSet comparisons (#438)",
+  "modules": [
+   "boltons.setutils"
+  ]
+ },
+ {
+  "library": "mahmoud/boltons",
+  "commit": "c1c25da365cf14878cf5317147e7a09b5d124df5",
+  "expected": "loud",
+  "title": "Fix off-by-one in Bits length check",
+  "modules": [
+   "boltons.mathutils"
+  ]
+ },
+ {
+  "library": "mahmoud/boltons",
+  "commit": "ead236e278ca0466bf468de746b5960fb12d7e5b",
+  "expected": "loud",
+  "title": "fix: backoff_iter with factor=1.0 and no count raised ZeroDivisionError",
+  "modules": [
+   "boltons.iterutils"
+  ]
+ },
+ {
+  "library": "mahmoud/boltons",
+  "commit": "1e61524a798ea73632029a013a7686036d5c126f",
+  "expected": "loud",
+  "title": "fix(strutils): stop singularize() mangling words ending in 'ss'",
+  "modules": [
+   "boltons.strutils"
+  ]
+ },
+ {
+  "library": "mahmoud/boltons",
+  "commit": "55dfe5077bcb5fa76611b5f2a557ea6c442ad87c",
+  "expected": "loud",
+  "title": "fix(fileutils): accept os.PathLike in AtomicSaver",
+  "modules": [
+   "boltons.fileutils"
+  ]
+ },
+ {
+  "library": "mahmoud/boltons",
+  "commit": "ebc7a8f776debfa33f0b380b57a444bca75a251b",
+  "expected": "loud",
+  "title": "Fix copy.copy/copy.deepcopy collapsing OrderedMultiDict values",
+  "modules": [
+   "boltons.dictutils"
+  ]
+ },
+ {
+  "library": "mahmoud/boltons",
+  "commit": "77c10e09f27d5248bac8bc1ab95861d95d01352d",
+  "expected": "quiet",
+  "title": "functionbuilder: simplify kwonly defaults",
+  "modules": [
+   "boltons.funcutils"
+  ]
+ },
+ {
+  "library": "mahmoud/boltons",
+  "commit": "8e3a8431e4982539c51c27ccd65ca9995ccc2575",
+  "expected": "quiet",
+  "title": "socketutils: rename BufferedSocket.recv_lock to _recv_lock, and same for send_lock.",
+  "modules": [
+   "boltons.socketutils"
+  ]
+ },
+ {
+  "library": "mahmoud/boltons",
+  "commit": "e72b1887b4ef604c31f40a6e0b7a18b23728dfa1",
+  "expected": "quiet",
+  "title": "more socketutils cleanup, esp renaming maxbytes to maxsize. generally getting it ready for wider release.",
+  "modules": [
+   "boltons.socketutils"
+  ]
+ },
+ {
+  "library": "mahmoud/boltons",
+  "commit": "b048c1bb0168190019e6c9062d2d1a7e86f8430e",
+  "expected": "quiet",
+  "title": "rename or ReplaceFile, do one not both, of course",
+  "modules": [
+   "boltons.fileutils"
+  ]
+ },
+ {
+  "library": "mahmoud/boltons",
+  "commit": "6b535554f65396fc189c5a83507e3174a6d53b1f",
+  "expected": "quiet",
+  "title": "clean up some redundant is_uuid code, add args to docs, make naming consistent",
+  "modules": [
+   "boltons.strutils"
+  ]
+ },
+ {
+  "library": "mahmoud/boltons",
+  "commit": "c607b7860e48a3fb3105899c5addf23c0c9fe393",
+  "expected": "quiet",
+  "title": "cacheutils.LRU: refactor linked list code, can now handle dupes; impr…",
+  "modules": [
+   "boltons.cacheutils"
+  ]
+ },
+ {
+  "library": "mahmoud/boltons",
+  "commit": "4348a49c1c4b6e536e8b5e4274454514ce1c64d5",
+  "expected": "quiet",
+  "title": "refactor, comment, and test the teens support for strutils.ordinalize()",
+  "modules": [
+   "boltons.strutils"
+  ]
+ },
+ {
+  "library": "mahmoud/boltons",
+  "commit": "717ac9e9b3b82e5c9479f60b8b6a6caac81a7de8",
+  "expected": "quiet",
+  "title": "renaming recv_all to recv_size",
+  "modules": [
+   "boltons.sockutils"
+  ]
+ },
+ {
+  "library": "python-humanize/humanize",
+  "commit": "874eeb7ae265dc92192e42520940378d3869817c",
+  "expected": "loud",
+  "title": "Fix untranslated `filesize` units and compile catalogs in tox (#514)",
+  "modules": [
+   "humanize.filesize"
+  ]
+ },
+ {
+  "library": "python-humanize/humanize",
+  "commit": "318888db38ac12e5aaf3144546a11b8ebe60555d",
+  "expected": "loud",
+  "title": "Fix `OverflowError` in `naturaltime`/`precisedelta` for far-future dates (#479)",
+  "modules": [
+   "humanize.time"
+  ]
+ },
+ {
+  "library": "python-humanize/humanize",
+  "commit": "392aef707c0e74341ab4a51420984e9ea6b566c5",
+  "expected": "loud",
+  "title": "Fix `naturaldelta` truncating years instead of rounding (#295)",
+  "modules": [
+   "humanize.time"
+  ]
+ },
+ {
+  "library": "python-humanize/humanize",
+  "commit": "ca892b368a535a79cc5e2181d052245b94fd6652",
+  "expected": "loud",
+  "title": "Fix `intword()` rounding carry for very large numbers (#346)",
+  "modules": [
+   "humanize.number"
+  ]
+ },
+ {
+  "library": "python-humanize/humanize",
+  "commit": "bada0f88b4d115b96d94db1fe73b20579e84fc14",
+  "expected": "loud",
+  "title": "Fix translation loss during catalog updates (#391)",
+  "modules": [
+   "humanize.i18n",
+   "humanize.number"
+  ]
+ },
+ {
+  "library": "python-humanize/humanize",
+  "commit": "e46732ed235019682b7bfc6c44443e247b332e95",
+  "expected": "loud",
+  "title": "Fix `metric()` showing an extra significant digit on rounding carry (#359)",
+  "modules": [
+   "humanize.number"
+  ]
+ },
+ {
+  "library": "python-humanize/humanize",
+  "commit": "984526c02448110a8392dde3f5e26096dfd7c729",
+  "expected": "loud",
+  "title": "Fix intcomma overflow for large Python integers (#392)",
+  "modules": [
+   "humanize.number"
+  ]
+ },
+ {
+  "library": "python-humanize/humanize",
+  "commit": "08cf2c3026cfd7c553e397e1d91ea069eb2a4978",
+  "expected": "loud",
+  "title": "Fix fractional() emitting degenerate output when the fraction rounds to a whole (#354)",
+  "modules": [
+   "humanize.number"
+  ]
+ },
+ {
+  "library": "python-humanize/humanize",
+  "commit": "e7c04f429ddf48ac434037d07eb2ca3c7435ea88",
+  "expected": "quiet",
+  "title": "Refactor: simplify `scientific()` and extract `_SUPERSCRIPT_MAP` constant (#313)",
+  "modules": [
+   "humanize.number"
+  ]
+ },
+ {
+  "library": "python-humanize/humanize",
+  "commit": "bb99238e6f31917f177d5922ab8e62f33d1cc36f",
+  "expected": "quiet",
+  "title": "Optimize `naturalsize` algorithm by using `math.log` (#253)",
+  "modules": [
+   "humanize.filesize"
+  ]
+ },
+ {
+  "library": "python-humanize/humanize",
+  "commit": "dba184d1f21af5c0a705257b6c2ff2fcbb3e32a2",
+  "expected": "quiet",
+  "title": "Lint with tox and pre-commit on GitHub Actions",
+  "modules": [
+   "humanize.i18n",
+   "humanize.number",
+   "humanize.time"
+  ]
+ },
+ {
+  "library": "more-itertools/more-itertools",
+  "commit": "a49d0c5db3087f8788b0c0c9cf11769e1240850d",
+  "expected": "loud",
+  "title": "Revert \"Fix relative seek after seeking past end\"",
+  "modules": [
+   "more_itertools.more"
+  ]
+ },
+ {
+  "library": "more-itertools/more-itertools",
+  "commit": "dee080e17b6f9130c3e381f49578caa258e08a36",
+  "expected": "loud",
+  "title": "Fix relative seek after seeking past end",
+  "modules": [
+   "more_itertools.more"
+  ]
+ },
+ {
+  "library": "more-itertools/more-itertools",
+  "commit": "e5e076557ad92641081b5c136fc2f47ae00c36de",
+  "expected": "loud",
+  "title": "Merge branch 'sneha4175-fix/replace-empty-iterable-window'",
+  "modules": [
+   "more_itertools.more"
+  ]
+ },
+ {
+  "library": "more-itertools/more-itertools",
+  "commit": "73b4b905e7f8333c5bb3247a3a7dd48a0a3c3a03",
+  "expected": "loud",
+  "title": "Merge branch 'arin30-fix-random-product-repeat-3'",
+  "modules": [
+   "more_itertools.recipes"
+  ]
+ },
+ {
+  "library": "more-itertools/more-itertools",
+  "commit": "c0ede7fcd50340170bc7f428b7b658f6e767a34c",
+  "expected": "loud",
+  "title": "fix: honour a falsey key in all_unique",
+  "modules": [
+   "more_itertools.more"
+  ]
+ },
+ {
+  "library": "more-itertools/more-itertools",
+  "commit": "f42daddf205f335fea6e200dad46049f33e71221",
+  "expected": "loud",
+  "title": "Fix numeric_range equality and hashing above sys.maxsize",
+  "modules": [
+   "more_itertools.more"
+  ]
+ },
+ {
+  "library": "more-itertools/more-itertools",
+  "commit": "08dca284ba5446a026afdc34067b658f9da989eb",
+  "expected": "loud",
+  "title": "fix: validate the chunk size in chunked_even",
+  "modules": [
+   "more_itertools.more"
+  ]
+ },
+ {
+  "library": "more-itertools/more-itertools",
+  "commit": "81c21a8db1c922260cd673841257fb9b112c1318",
+  "expected": "loud",
+  "title": "Merge branch 'DawnofGenX-fix-bucket-falsey-validator-1308'",
+  "modules": [
+   "more_itertools.more"
+  ]
+ },
+ {
+  "library": "more-itertools/more-itertools",
+  "commit": "cecd215fe1c6fdc639b9eb837cee93bba09d2952",
+  "expected": "quiet",
+  "title": "Simplify and speed up nth_permutation",
+  "modules": [
+   "more_itertools.more"
+  ]
+ },
+ {
+  "library": "more-itertools/more-itertools",
+  "commit": "ccf6e0caedd1d982e7f628e5160956a8a18ad608",
+  "expected": "quiet",
+  "title": "Remove code unused in `count_cycle` after prior refactor",
+  "modules": [
+   "more_itertools.more"
+  ]
+ },
+ {
+  "library": "more-itertools/more-itertools",
+  "commit": "6aeb7458a8313428f69f8c579b6bf7eea6269e90",
+  "expected": "quiet",
+  "title": "Simplify last()",
+  "modules": [
+   "more_itertools.more"
+  ]
+ },
+ {
+  "library": "more-itertools/more-itertools",
+  "commit": "a80f1c56f513a2758445372f263efae6f7337561",
+  "expected": "quiet",
+  "title": "Clean-up tail().  Prefer try/except over the Sized ABC.",
+  "modules": [
+   "more_itertools.recipes"
+  ]
+ },
+ {
+  "library": "more-itertools/more-itertools",
+  "commit": "569e0ad654a85c77581b318305edc2eb7c4068ae",
+  "expected": "quiet",
+  "title": "Sample simplification",
+  "modules": [
+   "more_itertools.more"
+  ]
+ },
+ {
+  "library": "more-itertools/more-itertools",
+  "commit": "c3cfc508573812eb9fc5a8f5233056bf925a3e3c",
+  "expected": "quiet",
+  "title": "Small pollard cleanups",
+  "modules": [
+   "more_itertools.recipes"
+  ]
+ },
+ {
+  "library": "more-itertools/more-itertools",
+  "commit": "593d89dd24387c8f2aa19649fa5a158b5a813a4a",
+  "expected": "quiet",
+  "title": "Simplify and speed-up only(). Harmonize the code with one().",
+  "modules": [
+   "more_itertools.more"
+  ]
+ },
+ {
+  "library": "more-itertools/more-itertools",
+  "commit": "b7b4e7892fa4c837f2754c7244b659ceff14b90e",
+  "expected": "quiet",
+  "title": "Clean-up ichunk() with suppress()",
+  "modules": [
+   "more_itertools.more"
+  ]
+ },
+ {
+  "library": "pypa/packaging",
+  "commit": "a39ad64d6a1d830bbb38026bce5b580bcb12160f",
+  "expected": "loud",
+  "title": "fix(dependency-groups): reject bytes and bytearray group values (#1652)",
+  "modules": [
+   "packaging.dependency_groups"
+  ]
+ },
+ {
+  "library": "pypa/packaging",
+  "commit": "3350c96791d3fd6252e38e6fb67478436f087cb2",
+  "expected": "loud",
+  "title": "fix: do not yield macOS 16-25 tags from mac_platforms() (#1647)",
+  "modules": [
+   "packaging.tags"
+  ]
+ },
+ {
+  "library": "pypa/packaging",
+  "commit": "affc63b4dbe8c11d1049f97ab4945bfe279389de",
+  "expected": "loud",
+  "title": "fix(pylock): reject bytearray values for sequence fields (#1653)",
+  "modules": [
+   "packaging.pylock"
+  ]
+ },
+ {
+  "library": "pypa/packaging",
+  "commit": "452aeb73d130d1741a9f376cb84a0cfe9327eeed",
+  "expected": "loud",
+  "title": "fix: return NotImplemented from SpecifierSet.__eq__ for invalid strings (#1638)",
+  "modules": [
+   "packaging.specifiers"
+  ]
+ },
+ {
+  "library": "pypa/packaging",
+  "commit": "fcd00b50b455fa9cffa14fcf5f36483ae3383f44",
+  "expected": "loud",
+  "title": "fix: return the generic none ABI when EXT_SUFFIX has no SOABI (#1664)",
+  "modules": [
+   "packaging.tags"
+  ]
+ },
+ {
+  "library": "pypa/packaging",
+  "commit": "6d717f61c220a9369ecfeb03a18e9d05d88ef8d0",
+  "expected": "quiet",
+  "title": "refactor: annotate the remaining untyped public attributes (#1642)",
+  "modules": [
+   "packaging.dependency_groups",
+   "packaging.version"
+  ]
+ },
+ {
+  "library": "pypa/packaging",
+  "commit": "7fda004755c33829e8fef702110aaffc9d6ffd21",
+  "expected": "quiet",
+  "title": "refactor: use callback protocols for self-scoped callable return types (#1640)",
+  "modules": [
+   "packaging.tags"
+  ]
+ },
+ {
+  "library": "pypa/packaging",
+  "commit": "7ca67dc89c204fd4773793da8d9cfb38b738ea07",
+  "expected": "quiet",
+  "title": "refactor(metadata): make `_Validator` covariant (#1617)",
+  "modules": [
+   "packaging.metadata"
+  ]
+ },
+ {
+  "library": "pypa/packaging",
+  "commit": "425291b989abca4e01e429e6ff08c8cc378b6a66",
+  "expected": "quiet",
+  "title": "refactor: simplify SPDX suffix and Linux prefix parsing (#1614)",
+  "modules": [
+   "packaging.tags"
+  ]
+ },
+ {
+  "library": "pypa/packaging",
+  "commit": "17517100c95af0ffb8ad304c1cca77258c35c29b",
+  "expected": "loud",
+  "title": "fix: recognize iPadOS in platform_tags() (#1610)",
+  "modules": [
+   "packaging.tags"
+  ]
+ },
+ {
+  "library": "pypa/packaging",
+  "commit": "cf2cdf099375f7e208168cd2d8880699aeef0583",
+  "expected": "loud",
+  "title": "fix: free-threaded wheel tags when a generic ABI comes first (#1555)",
+  "modules": [
+   "packaging.tags"
+  ]
+ },
+ {
+  "library": "pypa/packaging",
+  "commit": "f91ea7931fa551eb498ca2cdf5644dbbf20bcbc6",
+  "expected": "loud",
+  "title": "fix: defer formatting parse exception messages (#1554)",
+  "modules": [
+   "packaging.markers",
+   "packaging.requirements"
+  ]
+ },
+ {
+  "library": "pypa/packaging",
+  "commit": "1a62128470d7489b8ad7c643d3a3e6ba02f90711",
+  "expected": "quiet",
+  "title": "refactor(specifiers): cache the spec Version without a key (#1539)",
+  "modules": [
+   "packaging.specifiers"
+  ]
+ },
+ {
+  "library": "pypa/packaging",
+  "commit": "2d57ce2b15a85be2c2b07ad5831ed4921429edcb",
+  "expected": "quiet",
+  "title": "refactor(dependency-groups): validate includes before resolving (#1439)",
+  "modules": [
+   "packaging.dependency_groups"
+  ]
+ },
+ {
+  "library": "pypa/packaging",
+  "commit": "332d716676eb934b67ede4054a3e3e0d4022b2d3",
+  "expected": "quiet",
+  "title": "refactor(version): use explicit keywords in __replace__ (#1378)",
+  "modules": [
+   "packaging.version"
+  ]
+ },
+ {
+  "library": "pypa/packaging",
+  "commit": "f8630ea2b7c810de81841459dcdb481d5b7a1318",
+  "expected": "quiet",
+  "title": "refactor(tags): make _generic_abi and _cpython_abis iterators (#1347)",
+  "modules": [
+   "packaging.tags"
+  ]
+ },
+ {
+  "library": "kjd/idna",
+  "commit": "f92222c5881d50c9cfe7efcac0bd48c52b177fad",
+  "expected": "loud",
+  "title": "Improve Windows handling of non-Unicode codepages on old Python versions (fixes #302)",
+  "modules": [
+   "idna.cli"
+  ]
+ },
+ {
+  "library": "kjd/idna",
+  "commit": "63c066e4a05676a6dbe4a2cae8077bdcee942668",
+  "expected": "loud",
+  "title": "Raise IDNAError on Punycode overflow when decoding A-labels (fixes #299)",
+  "modules": [
+   "idna.core"
+  ]
+ },
+ {
+  "library": "kjd/idna",
+  "commit": "2c0ef1ea01f778c40244000eee1a17a3813d9538",
+  "expected": "loud",
+  "title": "Fix incremental encoder bound",
+  "modules": [
+   "idna.codec"
+  ]
+ },
+ {
+  "library": "kjd/idna",
+  "commit": "b6cce8523eae3442aba976f01607b1cdf797c6ff",
+  "expected": "loud",
+  "title": "Update to Unicode 18.0.0 (fixes #275)",
+  "modules": [
+   "idna.idnadata",
+   "idna.uts46data"
+  ]
+ },
+ {
+  "library": "kjd/idna",
+  "commit": "a5d90c6ed8279a3ca6a39ad10fed84f46b797287",
+  "expected": "loud",
+  "title": "Fix fuzz length findings",
+  "modules": [
+   "idna.codec",
+   "idna.core"
+  ]
+ },
+ {
+  "library": "kjd/idna",
+  "commit": "b54576b13fd31e0d5b51ba9ce36d018feeeebaec",
+  "expected": "loud",
+  "title": "Issue 260 fix",
+  "modules": [
+   "idna.core"
+  ]
+ },
+ {
+  "library": "kjd/idna",
+  "commit": "22ebb73b164081f209449b50162eb7ce086e96a4",
+  "expected": "quiet",
+  "title": "Structure optimizations",
+  "modules": [
+   "idna.core",
+   "idna.idnadata",
+   "idna.uts46data"
+  ]
+ },
+ {
+  "library": "kjd/idna",
+  "commit": "51f4555582c2d27718e5f0540a4380571aa5a1c0",
+  "expected": "quiet",
+  "title": "Ruff lint refinements",
+  "modules": [
+   "idna.core"
+  ]
+ },
+ {
+  "library": "kjd/idna",
+  "commit": "9caafb00212454cf5fd81d60979032ab819e7516",
+  "expected": "quiet",
+  "title": "Cleanups",
+  "modules": [
+   "idna.codec",
+   "idna.core",
+   "idna.intranges"
+  ]
+ },
+ {
+  "library": "kjd/idna",
+  "commit": "3a26791ede770443bb5e2133027dc57454ee0570",
+  "expected": "quiet",
+  "title": "Format code using `ruff`",
+  "modules": [
+   "idna.codec",
+   "idna.compat",
+   "idna.core"
+  ]
+ },
+ {
+  "library": "kjd/idna",
+  "commit": "5b78296662ffd3296e555f0e75a61b132c0ee6c4",
+  "expected": "loud",
+  "title": "Restore IDNAError exception for codepoints that don't exist in Unicode (fixes #174)",
+  "modules": [
+   "idna.core"
+  ]
+ },
+ {
+  "library": "kjd/idna",
+  "commit": "701288b12d78165118f3fd117b222188705f159b",
+  "expected": "loud",
+  "title": "Accepting the mypy issues for now, given they only affect the oldest versions, very likely a mypy bug.",
+  "modules": [
+   "idna.codec",
+   "idna.core"
+  ]
+ },
+ {
+  "library": "kjd/idna",
+  "commit": "ff02174a311b9fa7a4aaa9a4436020578b67fb9c",
+  "expected": "quiet",
+  "title": "Optimizations to reduce memory footprint",
+  "modules": [
+   "idna.core",
+   "idna.idnadata"
+  ]
+ },
+ {
+  "library": "kjd/idna",
+  "commit": "159e347393cd4c339f71e8ce23f5a96bd94f2c3c",
+  "expected": "quiet",
+  "title": "optimization: ensure that for the common case of code points",
+  "modules": [
+   "idna.core",
+   "idna.uts46data"
+  ]
+ }
+]
