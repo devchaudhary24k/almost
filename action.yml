@@ -1,0 +1,34 @@
+name: Almost
+description: Say which promises a pull request changed, not just which lines.
+inputs:
+  module:
+    description: The module or package to compare
+    required: true
+  path:
+    description: Directory to import it from. Default is src if there is one, otherwise the repository root
+    default: ""
+  python:
+    description: The Python that can import it. Default is the local virtual environment, or python3
+    default: ""
+  base:
+    description: What to compare with
+    default: ${{ github.event.pull_request.base.sha || github.event.before }}
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        ALMOST: ${{ github.action_path }}/src
+        MODULE: ${{ inputs.module }}
+        SEARCH: ${{ inputs.path }}
+        INTERPRETER: ${{ inputs.python }}
+        BASE: ${{ inputs.base }}
+      run: |
+        {
+          status=0
+          echo '```'
+          PYTHONPATH="$ALMOST" python3 -m almost_laws diff --base "$BASE" \
+            ${SEARCH:+--path "$SEARCH"} ${INTERPRETER:+--python "$INTERPRETER"} -- "$MODULE" 2>&1 || status=$?
+          echo '```'
+          exit $status
+        } | tee -a "$GITHUB_STEP_SUMMARY"

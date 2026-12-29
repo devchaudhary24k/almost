@@ -1,61 +1,98 @@
 # Almost
 
-Almost finds the laws your Python code obeys, and the ones it *almost* obeys.
+A normal diff shows which lines changed. Almost shows which promises changed.
 
-A law is a rule nobody wrote down. The order of items in a cart doesn't change the
-total. Saving a file and opening it again gives you the same file. Almost guesses
-rules like these, runs your functions on about a thousand inputs, and keeps what survives.
-
-The laws that nearly survive are the interesting ones. Here is Almost on Python's own
-`base64` module, with no hints:
+Here is a pull request that adds one harmless-looking `abs()` to a decoder:
 
 ```
-$ almost find base64
-Almost laws (look here first): 3
+$ almost diff codec --base main
+1 promise broke. Is this intended?
 
-  b64decode(urlsafe_b64encode(x)) == x    [bytes]
-    failed 151 of 853, smallest: b'\xff'
+codec.encode and codec.decode: the round trip no longer gives back the original
+
+                 before  after
+  encode(-1)     'n-1'   'n-1'
+  decode('n-1')  -1      1
+
+  Before: held on all 1000 inputs that could test it.
+  After:  fails on 361 of the same 1000.
+
+This is evidence, not proof.
 ```
 
-Encode with the URL-safe alphabet, decode with the ordinary one, and you usually get
-your data back. Usually. That mix-up is a real and well-known bug, and it hides from
-tests because most inputs work.
+Nobody wrote a test for that round trip, or told Almost that the two functions belong
+together. It noticed that they undo each other, and then that they stopped.
 
-## Try it
+## Use it
 
 ```
 uv tool install git+https://github.com/devchaudhary24k/almost
-almost find textwrap
-almost find yourpackage --path src
+
+almost diff yourpackage                # what changed since this branch left origin's default branch
+almost diff yourpackage --base v1.2    # or since any other commit
 ```
+
+It uses the active virtual environment, or `.venv`, to import your package. It looks in `src`
+if there is one. `--python` and `--path` override both.
+
+On every pull request:
+
+```yaml
+- uses: actions/checkout@v7
+  with:
+    fetch-depth: 0
+# install your package's dependencies here
+- uses: devchaudhary24k/almost@main
+  with:
+    module: yourpackage
+```
+
+The report goes to the job log and summary. It never fails the build because a promise
+broke, since many are broken on purpose. It fails only when it could not compare at all.
 
 Python 3.10 or later, on Linux or macOS. No dependencies.
 
-Almost needs to import your package, so run it with a Python that can.
+## How it works
 
-## Where this is going
+1. **Find out what each function accepts**, from its type hints, or by trying things.
+2. **Ask both versions the same questions**, about a thousand each, and compare the answers.
+3. **Test laws on both**: does order matter, does doing it twice change anything, do these two
+   functions undo each other? A law that held before and fails now is a broken promise.
+4. **Shrink** each failure to the smallest example it can find, and show real values.
 
-The goal is a law diff on every pull request. A normal diff shows which lines changed.
-A law diff shows which promises changed. This one is
-a cart total after someone adds "10% off the first item":
+Comparing answers catches more. Laws explain better, and they reach inputs that random testing
+does not: random text is rarely a valid message for `decode`, but the output of `encode` always is.
+
+## Exploring
+
+`almost find` lists the laws one version obeys, and the ones it *almost* obeys. On Python's own
+`base64`, with no hints:
 
 ```
-total(x) == total(reversed x)
-  before: held 568 times
-  after:  failed 19 of 30, smallest: [0, 10]
+$ almost find base64
+Look here first: 1
+
+  b64decode(urlsafe_b64encode(x)) == x    [bytes]
+    failed 151 of 853, smallest: b'\xff'
+    same with decodebytes, standard_b64decode
 ```
 
-Comparing two surveys works today (`almost_laws.diff`). Doing it from git, and hiding
-the laws that are true but boring, is what comes next.
+Encode with the URL-safe alphabet, decode with the ordinary one, and you usually get your
+data back. Usually. That is a real and well-known trap.
+
+Not every near miss is a bug. Many only say that the rule was never meant to hold.
 
 ## What it does not do
 
-- **It never proves anything.** "Held 1000 times" means it tried 1000 times and could not break it.
+- **It never proves anything.** "No differences found" means it asked and heard none.
+- **It checks plain functions only**, with one or two simple arguments: numbers, strings, bytes,
+  dates, and lists or dicts of those. No classes. It always lists what it did not check.
 - **It is not a sandbox.** Almost calls your functions with random arguments. It refuses file
-  writes, subprocesses and network connections, and drops any function that tries. That stops
-  accidents, not malicious code. Do not point it at code you would not run.
-- **It only sees plain functions** that take one or two simple arguments: numbers, strings, bytes,
-  dates, and lists or dicts of those.
+  writes, subprocesses and network connections, and drops any function that tries. C extensions
+  can get around that, and nothing stops a function from reading files. Do not point it at code
+  you would not run.
+- **It compares code, not environments.** If your dependencies changed too, both versions still run
+  with the same packages, unless you pass `--before-python`.
 
 ## Standing on
 
