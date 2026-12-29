@@ -5,6 +5,7 @@ It kills this process if it goes quiet, then starts another without the culprit.
 """
 
 import datetime
+import decimal
 import hashlib
 import importlib
 import inspect
@@ -19,10 +20,11 @@ import typing
 
 from almost_laws import guard
 from almost_laws.answers import show
-from almost_laws.feeding import audition, constants, public
+from almost_laws.feeding import audition, constants, options, parameters, public
+from almost_laws.memory import Memory
 from almost_laws.methods import methods
 from almost_laws.shapes import SHAPES, Shape
-from almost_laws.values import KINDS, cases, shrink
+from almost_laws.values import KINDS, With, cases, shrink
 
 MIN_EVIDENCE = 30
 ENOUGH_TIME = 4  # seconds of answers from one function, for one kind of input
@@ -60,7 +62,11 @@ def _answer(function, args: tuple) -> str | None:
 
 
 def _read(args: list[str]) -> tuple:
-    return tuple(eval(text, {"datetime": datetime}) for text in args)  # reprs of our own values, from our own parent
+    def values(*needed, **optional):
+        return (*needed, *(With(name, value) for name, value in optional.items()))
+
+    # These are reprs of our own values, from our own parent.
+    return eval(f"values({', '.join(args)})", {"values": values, "datetime": datetime, "Decimal": decimal.Decimal})
 
 
 class Worker:
@@ -71,10 +77,17 @@ class Worker:
         self.functions: dict[str, typing.Callable] = {}
         self.first_name: dict[int, str] = {}
         self.last_said = 0.0
+        self.memory: Memory | None = None  # of the package before anything was called
+        self.leaves_a_mark: set[str] = set()  # functions that change it
 
     def say(self, message: dict) -> None:
         self.last_said = time.monotonic()
         print(json.dumps(message), file=self.out, flush=True)
+
+    def tidy(self, do: str, names: list[str]) -> None:
+        """Undo what these functions did to the package. Checking costs time, so only auditions do it for all."""
+        if self.memory and (do in ("audition", "options") or not self.leaves_a_mark.isdisjoint(names)) and self.memory.restore():
+            self.leaves_a_mark.update(names)
 
     def beat(self) -> None:
         if time.monotonic() - self.last_said > 1:
@@ -137,6 +150,11 @@ class Worker:
         function = self.functions[names[0]]
         signatures, reason = audition(function, self.beat, tuple(examples))
         return {"signatures": signatures, "reason": reason, "constants": constants(function)}
+
+    def options(self, names: list[str], kinds: list[str], examples: list) -> dict:
+        function = self.functions[names[0]]
+        found = options(function, tuple(kinds), self.beat, tuple(examples))
+        return {"options": found, "has": list(parameters(function))}
 
     def verdicts(self, shape: str, names: list[str], stop: bool, **questions) -> dict:
         """One mark per input. `stop`: give up early on a law that is clearly not one."""
@@ -247,11 +265,15 @@ def main() -> None:
     worker = Worker(out)
     for line in requests:
         request = json.loads(line)
-        names = request.get("names", [])
+        names, do = request.get("names", []), request.pop("do")
+        if names and not worker.memory:
+            worker.memory = Memory(names[0].partition(".")[0])
         try:
-            reply = getattr(worker, request.pop("do"))(**request)
+            reply = getattr(worker, do)(**request)
         except guard.Dropped as dropped:
             culprits = [n for n in names if worker.functions[n] is dropped.function]
             reply = {"dropped": (culprits or names)[0], "reason": dropped.reason, "haunted": dropped.haunted}
+        reply["slow"] = [name for name in names if guard.was_slow(worker.functions[name])]
+        worker.tidy(do, names)
         worker.say(reply)
     os._exit(0)  # the code under test may have left threads behind

@@ -76,6 +76,7 @@ def test_finds_the_base64_trap_unaided():
 
 
 def test_every_function_is_judged_skipped_or_explained():
-    report = survey("colorsys", tries=50)
-    assert set(report["unjudged"]) == set(report["functions"])
-    assert report["unjudged"]["colorsys.rgb_to_hsv"] == "needs 3 arguments"
+    for module in ("colorsys", "bisect"):
+        report = survey(module, tries=50)
+        judged = {law["functions"][0] for law in report["laws"]}
+        assert judged | set(report["skipped"]) | set(report["unjudged"]) == set(report["functions"])

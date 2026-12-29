@@ -5,7 +5,9 @@ import math
 import re
 from typing import Any
 
-FLOAT = re.compile(r"-?\d+\.\d+(?:e[+-]?\d+)?|-?\d+e[+-]?\d+")
+FLOAT = re.compile(
+    r"-?(?<!\d)\d+(?:\.\d+(?:e[+-]?\d+)?|e[+-]?\d+)"
+)  # never starts inside a number: 80,000 digits would take a minute
 LONGEST = 2000
 
 
