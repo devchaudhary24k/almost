@@ -1,0 +1,28 @@
+[project]
+name = "almost-laws"
+version = "0.1.0"
+description = "Finds the laws your Python code obeys, and tells you when a change breaks one."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+almost = "almost_laws.cli:main"
+
+[dependency-groups]
+dev = ["pytest"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 130
+extend-exclude = ["tests/zoo.py"]  # its bad habits are the point
+
+[tool.ruff.lint]
+select = ["B", "E", "F", "I", "UP"]
