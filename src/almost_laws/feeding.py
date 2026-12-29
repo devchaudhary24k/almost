@@ -99,7 +99,7 @@ def constants(function: Callable) -> tuple:
     return merge(found)
 
 
-def audition(function: Callable, beat: Callable) -> tuple[list[tuple[str, ...]], str | None]:
+def audition(function: Callable, beat: Callable, examples: tuple = ()) -> tuple[list[tuple[str, ...]], str | None]:
     """Return what to feed a function, or an empty list and the reason."""
     try:
         parameters = inspect.signature(function).parameters.values()
@@ -122,7 +122,7 @@ def audition(function: Callable, beat: Callable) -> tuple[list[tuple[str, ...]],
     alike, mixed, failures = [], [], set()
     for kinds in itertools.product(*options):
         beat()
-        rate, failure = _try(function, kinds)
+        rate, failure = _try(function, kinds, examples)
         if failure:
             failures.add(failure)
         else:
@@ -142,7 +142,7 @@ UNSTEADY = (1, "its answers cannot be compared, or change from call to call")
 CONSTANT = (2, "gives the same answer to everything")
 
 
-def _try(function: Callable, kinds: tuple[str, ...]) -> tuple[float, tuple[int, str] | None]:
+def _try(function: Callable, kinds: tuple[str, ...], examples: tuple) -> tuple[float, tuple[int, str] | None]:
     """Return how often the function accepts these kinds, and what is wrong with them if anything is."""
 
     def answer(*args):
@@ -150,7 +150,9 @@ def _try(function: Callable, kinds: tuple[str, ...]) -> tuple[float, tuple[int, 
         return result, args
 
     tried, answers, varies = 0, [], False
-    for args in cases(kinds, SAMPLE, seed=0, constants=constants(function)):
+    # Examples come from anywhere near the name, so many are no use, and two good ones at once are rare.
+    sample = 4 * SAMPLE if examples else SAMPLE
+    for args in cases(kinds, sample, seed=0, constants=constants(function), examples=examples):
         tried += 1
         try:
             result, after = guard.call(answer, *args)
@@ -159,7 +161,7 @@ def _try(function: Callable, kinds: tuple[str, ...]) -> tuple[float, tuple[int, 
                 return 0, UNSTEADY
             varies = varies or not same(after, args) or bool(answers and not same(answers[0], result))
         except (Exception, guard.Slow):
-            if tried == ENOUGH and not answers:
+            if tried == sample // 4 and not answers:
                 break
             continue
         answers.append(result)

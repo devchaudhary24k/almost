@@ -86,7 +86,7 @@ or two, depending on who judged. In one of them, `singularize(pluralize('wave'))
 
 - **It never proves anything.** "No differences found" means it asked and heard none.
 - **It checks plain functions only**, with one or two simple arguments: numbers, strings, bytes,
-  dates, and lists or dicts of those. No classes. It always lists what it did not check.
+  dates, and lists or dicts of those. A class counts when its constructor and one method need at most two of those between them. It always lists what it did not check.
 - **It is not a sandbox.** Almost calls your functions with random arguments. It refuses file
   writes, subprocesses and network connections, and drops any function that tries. C extensions
   can get around that, and nothing stops a function from reading files. Do not point it at code

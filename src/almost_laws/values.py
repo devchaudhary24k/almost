@@ -129,18 +129,27 @@ def _hints(kind: Kind, constants: Iterable, rng: random.Random) -> list:
     return hints
 
 
+def _examples(kind: Kind, examples: Iterable) -> list:
+    """The project's own examples of this kind. For a list, what to put in it."""
+    wanted = KINDS[kind.items[0]].type if kind.type is list else kind.type
+    if wanted is bytes:
+        return [value.encode(errors="replace") for value in examples if isinstance(value, str)]
+    return [value for value in examples if type(value) is wanted]
+
+
 def merge(*constants: Iterable) -> tuple:
     """Every constant once, in an order that does not depend on who had it."""
     return tuple(c for _, c in sorted({(type(c).__name__, c) for some in constants for c in some}))
 
 
-def cases(kinds: Iterable[str], tries: int, seed: int, constants: Iterable = ()) -> Iterator[tuple]:
+def cases(kinds: Iterable[str], tries: int, seed: int, constants: Iterable = (), examples: Iterable = ()) -> Iterator[tuple]:
     """Yield up to `tries` different argument tuples. Fewer when there are not that many, as with bools.
 
     Equal arguments within a tuple are common on purpose: ties break laws. `constants` are numbers and
-    strings to try values around. To compare two versions, pass the same ones for both.
+    strings to try values around. `examples` are values to use as they are, half of the time.
+    To compare two versions, pass the same ones for both.
     """
-    shared = _cases(tuple(kinds), tries, seed, tuple(constants))
+    shared = _cases(tuple(kinds), tries, seed, tuple(constants), tuple(examples))
     shared[0], ours = itertools.tee(shared[0])
     return ours
 
@@ -150,15 +159,20 @@ def _cases(*questions) -> list[Iterator[tuple]]:
     return [_make_cases(*questions)]
 
 
-def _make_cases(kinds: tuple[str, ...], tries: int, seed: int, constants: tuple) -> Iterator[tuple]:
+def _make_cases(kinds: tuple[str, ...], tries: int, seed: int, constants: tuple, examples: tuple) -> Iterator[tuple]:
     rng = random.Random(f"{seed}:{','.join(kinds)}")
     hints = {name: _hints(KINDS[name], constants, rng) for name in dict.fromkeys(kinds)} if constants else {}
+    real = {name: _examples(KINDS[name], examples) for name in dict.fromkeys(kinds)} if examples else {}
     seen: set[str] = set()
     repeats = 0
     while len(seen) < tries and repeats < 100:
         args: list = []
         for position, name in enumerate(kinds):
             kind = KINDS[name]
+            if real.get(name) and rng.random() < 0.5:
+                some = real[name]
+                args.append(rng.choices(some, k=rng.randint(1, 4)) if kind.type is list else rng.choice(some))
+                continue
             twins = [args[i] for i in range(position) if kinds[i] == name]
             roll = rng.random()
             if twins and roll < 0.15:

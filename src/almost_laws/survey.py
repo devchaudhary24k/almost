@@ -46,13 +46,13 @@ class Lost(Exception):
 class Session:
     """A module, loaded in a worker that is replaced whenever a function breaks it."""
 
-    def __init__(self, module: str, path: Iterable, python: str, patience: float, elsewhere: str):
+    def __init__(self, module: str, path: Iterable, python: str, patience: float, elsewhere: str, classes: bool = False):
         """`patience` is how many seconds of silence from the worker mean it is stuck.
 
         `elsewhere` is an empty directory to work in. Two sessions to be compared must share it,
         because functions like `abspath` answer with it.
         """
-        self.elsewhere = elsewhere
+        self.elsewhere, self.classes = elsewhere, classes
         self.module, self.python, self.patience = module, python, patience
         self.path = [str(Path(p).resolve()) for p in path]
         self.loaded: list[str] = []
@@ -100,7 +100,7 @@ class Session:
             raise SurveyError(f"could not start {self.python}: {self.errors.read().strip()[-2000:]}")
         self.questions = hello["questions"]
         for name in self.loaded:
-            reply, _ = self._exchange({"do": "load", "module": name}, self.patience * 6)
+            reply, _ = self._exchange({"do": "load", "module": name, "classes": self.classes}, self.patience * 6)
             if not reply or "failed" in reply:
                 raise SurveyError(f"{name} imported once, but not a second time")
 
@@ -138,7 +138,7 @@ class Session:
         waiting = [self.module]
         while waiting:
             name = waiting.pop(0)
-            reply, trouble = self._exchange({"do": "load", "module": name}, self.patience * 6)
+            reply, trouble = self._exchange({"do": "load", "module": name, "classes": self.classes}, self.patience * 6)
             if reply is None:
                 self._start()
                 reply = {"failed": f"{trouble} when imported"}

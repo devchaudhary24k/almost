@@ -8,6 +8,7 @@ import datetime
 import hashlib
 import importlib
 import inspect
+import itertools
 import json
 import os
 import pkgutil
@@ -19,10 +20,12 @@ import typing
 from almost_laws import guard
 from almost_laws.answers import show
 from almost_laws.feeding import audition, constants, public
+from almost_laws.methods import methods
 from almost_laws.shapes import SHAPES, Shape
 from almost_laws.values import KINDS, cases, shrink
 
 MIN_EVIDENCE = 30
+ENOUGH_TIME = 4  # seconds of answers from one function, for one kind of input
 NEARLY = 0.2  # a law that fails more often than this was never a law
 HOPELESS = 200  # inputs in a row that say nothing about a law, after which we stop asking
 MARKS = {True: "+", False: "-", None: "."}
@@ -82,7 +85,7 @@ class Worker:
         questions = repr([list(cases((kind,), 50, 0, (3, 0.5, "a"))) for kind in KINDS])
         return {"questions": hashlib.sha256(questions.encode()).hexdigest()}
 
-    def load(self, module: str) -> dict:
+    def load(self, module: str, classes: bool = False) -> dict:
         """Import one module. List its public functions and submodules."""
         guard.forget()
         try:
@@ -91,13 +94,17 @@ class Worker:
         except BaseException as error:  # a script may call sys.exit() when imported
             return {"failed": guard.refusal() or f"{type(error).__name__}: {error}"}
         functions = {}
-        for attribute, value in public(loaded):
+        for attribute, value, shown in itertools.chain(
+            ((n, f, None) for n, f in public(loaded)), self.methods(loaded) if classes else ()
+        ):
             name = f"{module}.{attribute}"
             self.functions[name] = value
             functions[name] = {
                 "first": self.first_name.setdefault(id(value), name),
-                "home": value.__module__ == module or attribute in getattr(loaded, "__all__", ()),
+                "home": shown is not None or value.__module__ == module or attribute in getattr(loaded, "__all__", ()),
                 "source": self.source(value),
+                "module": module,
+                "shown": shown,
             }
         others = [f"{module}.{a}" for a, value in vars(loaded).items() if callable(value) and f"{module}.{a}" not in functions]
         path = getattr(loaded, "__path__", None)
@@ -110,15 +117,25 @@ class Worker:
             "file": getattr(loaded, "__file__", None) or next(iter(path or []), None),
         }
 
+    def methods(self, module) -> typing.Iterator[tuple]:
+        """Methods of the classes this very module defines."""
+        package = module.__name__.partition(".")[0]
+        for name, value in sorted(vars(module).items()):
+            if inspect.isclass(value) and not name.startswith("_") and value.__module__ == module.__name__:
+                try:
+                    yield from methods(value, lambda f: (getattr(f, "__module__", None) or "").partition(".")[0] == package)
+                except Exception:
+                    continue  # a class that does not like being looked at
+
     def source(self, function) -> str | None:
         try:
             return hashlib.sha256(inspect.getsource(function).encode()).hexdigest()
         except (OSError, TypeError, SyntaxError):
             return None
 
-    def audition(self, names: list[str]) -> dict:
+    def audition(self, names: list[str], examples: list = ()) -> dict:
         function = self.functions[names[0]]
-        signatures, reason = audition(function, self.beat)
+        signatures, reason = audition(function, self.beat, tuple(examples))
         return {"signatures": signatures, "reason": reason, "constants": constants(function)}
 
     def verdicts(self, shape: str, names: list[str], stop: bool, **questions) -> dict:
@@ -198,10 +215,13 @@ class Worker:
             return [asked, f"raises {type(result).__name__}"]
         return [asked, show(result) or f"<{type(result).__name__}>"]
 
-    def answers(self, names: list[str], kinds: list[str], tries: int, seed: int, constants: list) -> dict:
-        function, found = self.functions[names[0]], []
-        for args in cases(kinds, tries, seed, constants):
+    def answers(self, names: list[str], kinds: list[str], tries: int, seed: int, constants: list, examples: list) -> dict:
+        function, found, started = self.functions[names[0]], [], time.monotonic()
+        for args in cases(kinds, tries, seed, constants, examples):
             self.beat()
+            if time.monotonic() - started > ENOUGH_TIME:
+                found.append(None)  # unclear, which never counts as a difference
+                continue
             first, second = _answer(function, args), _answer(function, args)
             if first != second and None not in (first, second):
                 raise guard.Dropped(function, guard.UNSTEADY)
