@@ -24,6 +24,7 @@ from tempfile import TemporaryDirectory
 
 from almost_laws import guard
 from almost_laws.answers import alike
+from almost_laws.examples import gather
 from almost_laws.survey import ImportFailed, Lost, Session, SurveyError, laws
 from almost_laws.values import cases, merge, shrink
 from almost_laws.worker import status
@@ -35,18 +36,26 @@ class Side:
     python: str = sys.executable
 
 
-def compare(module: str, before: Side, after: Side, tries: int = 1000, seed: int = 0, patience: float = 10) -> dict:
+def compare(
+    module: str,
+    before: Side,
+    after: Side,
+    tries: int = 1000,
+    seed: int = 0,
+    patience: float = 10,
+    examples: Iterable[str | Path] = (),
+) -> dict:
     result = {
         "module": module, "tries": tries, "verdict": "no comparison", "reason": None,
         "functions": {}, "broken": [], "quiet": [], "modules": {},
     }  # fmt: skip
     try:
-        with TemporaryDirectory() as here, Session(module, before.path, before.python, patience, here) as old:
+        with TemporaryDirectory() as here, Session(module, before.path, before.python, patience, here, True) as old:
             try:
-                with Session(module, after.path, after.python, patience, here) as new:
+                with Session(module, after.path, after.python, patience, here, True) as new:
                     if old.questions != new.questions:
                         raise SurveyError("the two Pythons would be asked different questions")
-                    _Comparison(result, old, new, tries, seed).run()
+                    _Comparison(result, old, new, tries, seed, gather(examples)).run()
             except ImportFailed as error:
                 result |= {"verdict": "broken", "reason": str(error)}
     except SurveyError as error:
@@ -68,9 +77,10 @@ def _promised(marks: str) -> bool:
 
 
 class _Comparison:
-    def __init__(self, result: dict, old: Session, new: Session, tries: int, seed: int):
+    def __init__(self, result: dict, old: Session, new: Session, tries: int, seed: int, examples: dict[str, list]):
         self.result, self.old, self.new, self.tries, self.seed = result, old, new, tries, seed
         self.functions = result["functions"]
+        self.examples = examples
         self.constants: dict[str, tuple] = {}  # from either version, so that both are asked about them
         self.dropped: dict[str, dict[str, str]] = {}  # name: {"before" and/or "after": reason}
 
@@ -81,7 +91,9 @@ class _Comparison:
         for name, accepted in signatures.items():
             if name not in self.dropped:
                 self.compare_answers(name, accepted)
-        for law, old, new in self.look_ahead(list(laws(signatures))):
+        for law, old, new in self.look_ahead(
+            list(laws({name: s for name, s in signatures.items() if not self.old.functions[name]["shown"]}))
+        ):
             if self.dropped.keys().isdisjoint(law[1]):
                 self.compare_law(*law, old, new)
         self.settle(shared)
@@ -170,7 +182,14 @@ class _Comparison:
             for name in aliases if kept else [first]:
                 if name in new or (kept and not old[name]["home"]):
                     continue  # an import nobody promised to keep
-                module = name.rpartition(".")[0]
+                module = old[name]["module"]
+                if (
+                    old[name]["shown"]
+                    and (owner := name.rpartition(".")[0]) not in self.new.others
+                    and module not in self.new.failed
+                ):
+                    self.functions[owner] = {"outcome": "gone", "edited": True, "reason": None}
+                    continue  # say once that the class is gone, not once for each method
                 if module in self.new.failed:
                     self.functions[name] = {"outcome": "lost", "edited": True, "reason": f"{module} no longer imports"}
                 elif name in self.new.others:
@@ -196,7 +215,7 @@ class _Comparison:
         accepted: dict[str, list] = {}
         for name in names:
             found, reason = [], None
-            for reply in self.ask_both("audition", [name]):
+            for reply in self.ask_both("audition", [name], examples=self.examples_for(name)):
                 if reply is None:
                     continue
                 found += [kinds for kinds in reply["signatures"] if kinds not in found]
@@ -208,10 +227,22 @@ class _Comparison:
                     self.functions[name]["reason"] = reason or "we could not find inputs that tell us anything"
         return accepted
 
+    def examples_for(self, name: str) -> list:
+        parts = name.split(".")
+        wanted = parts[-2:] if self.old.functions[name]["shown"] else parts[-1:]
+        return list(merge(*(self.examples.get(part, ()) for part in wanted)))
+
+    def write(self, name: str, args: tuple) -> str:
+        shown = self.old.functions[name]["shown"] or f"{name.rpartition('.')[2]}({', '.join('{}' for _ in args)})"
+        return shown.format(*map(repr, args))
+
     def compare_answers(self, name: str, accepted: list) -> None:
         about, differ = self.functions[name], []
         for kinds in accepted:
-            request = {"kinds": kinds, "tries": self.tries, "seed": self.seed, "constants": self.constants[name]}
+            request = {
+                "kinds": kinds, "tries": self.tries, "seed": self.seed,
+                "constants": self.constants[name], "examples": self.examples_for(name),
+            }  # fmt: skip
             replies = self.ask_both("answers", [name], **request)
             if None in replies:
                 return
@@ -240,7 +271,7 @@ class _Comparison:
 
         example = self.simplest(differ, still_differs)
         if example:
-            call = f"{name.rpartition('.')[2]}({', '.join(map(repr, example))})"
+            call = self.write(name, example)
             try:
                 about["example"] = dict(zip(("call", "before", "after"), (call, *answers_to(example)), strict=True))
             except Lost:

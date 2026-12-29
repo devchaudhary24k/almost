@@ -68,7 +68,7 @@ def diff(options: argparse.Namespace) -> int:
     python = options.python or project_python()
     with revisions.unpacked(root, commit) as tree:
         before = Side([tree / path.relative_to(root) for path in paths], options.before_python or python)
-        result = compare(options.module, before, Side(paths, python), options.tries)
+        result = compare(options.module, before, Side(paths, python), options.tries, examples=[tree])
     result["base"] = commit
     result["dependencies_changed"] = not options.before_python and revisions.dependencies_changed(root, commit)
     if options.json:
