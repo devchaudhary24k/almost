@@ -23,6 +23,17 @@ This is evidence, not proof.
 Nobody wrote a test for that round trip, or told Almost that the two functions belong
 together. It noticed that they undo each other, and then that they stopped.
 
+## Does it work?
+
+Not well enough yet. When code it can call is broken on purpose, it notices 92 times out of 99.
+Then it was run on 73 real commits from five libraries, chosen by a rule written beforehand.
+**It found none of the bug fixes among them.** It raised no false alarm either, but mostly because it had not looked:
+three out of four real commits changed classes, private code or functions it cannot call.
+
+The [full results](bench/RESULTS.md) say why, commit by commit. The next version will be tested once more, on new
+libraries. If it does not report at least 5 of 40 real fixes, with at most 2 false alarms in 33 quiet commits,
+this page will say that the idea did not work.
+
 ## Use it
 
 ```
@@ -65,22 +76,11 @@ does not: random text is rarely a valid message for `decode`, but the output of 
 
 ## Exploring
 
-`almost find` lists the laws one version obeys, and the ones it *almost* obeys. On Python's own
-`base64`, with no hints:
+`almost find` lists the laws one version obeys, and the ones it *almost* obeys. With no hints, it reports that Python's
+`b64decode(urlsafe_b64encode(x)) == x` fails for `b'\xff'` and about one input in six, which is a real and well-known trap.
 
-```
-$ almost find base64
-Look here first: 1
-
-  b64decode(urlsafe_b64encode(x)) == x    [bytes]
-    failed 151 of 853, smallest: b'\xff'
-    same with decodebytes, standard_b64decode
-```
-
-Encode with the URL-safe alphabet, decode with the ordinary one, and you usually get your
-data back. Usually. That is a real and well-known trap.
-
-Not every near miss is a bug. Many only say that the rule was never meant to hold.
+Finds like that are rare. Pointed at [20 popular libraries](docs/field-notes.md), it turned up real surprises in only one
+or two, depending on who judged. In one of them, `singularize(pluralize('wave'))` is `'wafe'`.
 
 ## What it does not do
 
