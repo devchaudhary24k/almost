@@ -169,17 +169,38 @@ def compare_with_a_limit(module: str, before: Path, after: Path) -> dict:
         return {"module": module, "verdict": "no comparison", "reason": f"longer than {COMPARE_SECONDS} s"}
 
 
+def pieces(code: str) -> dict[str, str]:
+    """The code of a module by what it belongs to: `function f`, `private function _f`, `method C.m`, `class C`, `the rest`."""
+    found: dict[str, str] = {}
+    for node in ast.parse(code).body:
+        parts = [("the rest", node)]
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            parts = [(f"{'private ' if node.name.startswith('_') else ''}function {node.name}", node)]
+        elif isinstance(node, ast.ClassDef):
+            named = {part: getattr(part, "name", None) for part in node.body}
+            parts = [(f"method {node.name}.{name}" if name else f"class {node.name}", part) for part, name in named.items()]
+        for name, part in parts:
+            found[name] = found.get(name, "") + skeleton(ast.unparse(part))
+    return found
+
+
+def edited(module: str, old: Path, new: Path) -> list[str]:
+    before, after = (pieces((root / f"{module.replace('.', '/')}.py").read_text()) for root in (old, new))
+    return sorted(name for name in before.keys() | after.keys() if before.get(name) != after.get(name))
+
+
 def examine(chosen: dict, package: str, repository: Path) -> dict:
-    row = {**chosen, "heard": [], "unstable": [], "results": []}
+    row = {**chosen, "heard": [], "unstable": [], "edited": {}, "results": []}
     with tempfile.TemporaryDirectory() as directory:
         old = checkout(repository, package, f"{chosen['commit']}^1", Path(directory) / "old")
         new = checkout(repository, package, chosen["commit"], Path(directory) / "new")
         for module in chosen["modules"]:
             result = compare_with_a_limit(module, old, new)
             row["results"].append(result)
+            row["edited"][module] = edited(module, old, new)
             if result["verdict"] in ("broken", "changed"):
                 row["heard"] += sorted(heard(result))
-                if compare_with_a_limit(module, old, old)["verdict"] != "same":  # it may object to no change at all
+                if compare_with_a_limit(module, old, old)["verdict"] in ("broken", "changed"):  # it objects to no change at all
                     row["unstable"].append(module)
     return row
 
@@ -201,6 +222,23 @@ def run(libraries: dict, chosen: list[dict], directory: Path, jobs: int) -> list
             rows.append(row)
             print(f"[{len(rows)}/{len(chosen)}] {row['library']} {row['commit'][:9]} {verdict(row)}", file=sys.stderr, flush=True)
     return sorted(rows, key=lambda row: (row["library"], row["expected"], row["commit"]))
+
+
+def reach(row: dict) -> str:
+    """Did the commit edit a public function, and could Almost check one of those it edited?"""
+    outcomes = {name: about["outcome"] for result in row["results"] for name, about in result["functions"].items()}
+    names = [f"{module}.{piece[9:]}" for module, some in row["edited"].items() for piece in some if piece.startswith("function ")]
+    if any(outcomes.get(name) in ("same", "changed", "laws only", "lost") for name in names):
+        return "one it could check"
+    return "only ones it could not check" if names else "none"
+
+
+def print_reach(rows: list[dict]) -> None:
+    kinds = ("one it could check", "only ones it could not check", "none")
+    print(f"{'Public functions the commit edited:':44}" + "".join(f"{name:>30}" for name in kinds))
+    for expected in ("quiet", "loud"):
+        some = [reach(row) for row in rows if row["expected"] == expected]
+        print(f"{f'should be {expected}':44}" + "".join(f"{some.count(name):>30}" for name in kinds))
 
 
 def print_table(rows: list[dict]) -> None:
@@ -238,6 +276,7 @@ def main() -> None:
         if options.command == "run":
             rows = run(libraries, chosen, directory, options.jobs)
             print_table(rows)
+            print_reach(rows)
             print(f"{len(rows)} commits, {time.monotonic() - started:.0f} s")
             if options.out:
                 options.out.write_text(json.dumps(rows, indent=1))
