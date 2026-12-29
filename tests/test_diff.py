@@ -46,8 +46,8 @@ def changed(tmp_path):
 def test_a_broken_promise_shows_real_values(changed):
     result = changed(TOTAL, total("return sum(prices) - (prices[0] // 10 if prices else 0)"))
     [law] = result["broken"]
-    assert (law["shape"], law["input"]) == ("order-blind", ["[0, -1]"])
-    assert law["calls"][1] == {"call": "total([-1, 0])", "before": "-1", "after": "0"}
+    assert (law["shape"], law["input"]) == ("order-blind", ["[-1, 0]"])
+    assert law["calls"][0] == {"call": "total([-1, 0])", "before": "-1", "after": "0"}
     assert law["after"]["told"] == law["before"]["told"] > 30, "a comparison never stops early"
     text = render(result)
     assert text.startswith("1 promise broke. Is this intended?")
@@ -236,6 +236,7 @@ def test_a_package_that_copes_with_a_read_only_machine_still_imports(tmp_path):
     [
         "os.chdir('/')",
         "os.mkfifo(OUT)",
+        "open(3).close()",
         "os.mknod(OUT)",
         "threading.Thread(target=late).start()",
         "threading.Thread(target=lambda: open(OUT, 'w')).start()",
@@ -265,3 +266,25 @@ def test_a_large_module_fits(tmp_path):
             survey("cart", side.path, tries=1)
         finally:
             module.laws = real
+
+
+def test_both_versions_are_asked_about_constants_from_either(changed):
+    after = total("if len(prices) > 12: return prices[0]\n    return sum(prices)")
+    for versions in ((TOTAL, after), (after, TOTAL)):
+        about = changed(*versions)["functions"]["cart.total"]
+        assert about["outcome"] == "changed"
+        assert about["example"]["call"].count(",") == 12
+
+
+def test_a_law_about_two_kinds_of_argument(changed):
+    cut = "def cut(text: str, size: int) -> str:\n    return text[:abs(size)]\n"
+    result = changed(cut, cut.replace("return text", "return '.' + text"))
+    [law] = [law for law in result["broken"] if law["shape"] == "settles"]
+    assert law["kind"] == "str, int"
+
+
+def test_the_reason_a_function_was_not_checked_is_given(changed):
+    text = "from decimal import Decimal\ndef price(x: Decimal): return {}\n"
+    result = changed(text.format("x"), text.format("-x"))
+    assert result["functions"]["cart.price"]["reason"] == "x wants decimal.Decimal"
+    assert "x wants decimal.Decimal" in render(result)

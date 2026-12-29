@@ -51,4 +51,4 @@ def alike(a: str, b: str) -> bool:
     if FLOAT.sub("~", a) != FLOAT.sub("~", b):
         return False
     pairs = zip(FLOAT.findall(a), FLOAT.findall(b), strict=True)
-    return all(math.isclose(float(x), float(y), rel_tol=1e-9, abs_tol=1e-9) for x, y in pairs)
+    return all(math.isclose(float(x), float(y), rel_tol=1e-9, abs_tol=1e-12) for x, y in pairs)

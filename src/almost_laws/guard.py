@@ -71,7 +71,9 @@ def _hook(event: str, args: tuple) -> None:
     if ours and not _doing:
         return  # but other threads are never ours, and may outlive the call that started them
     if event == "open":
-        bad = isinstance(args[2], int) and args[2] & WRITE_FLAGS and args[0] != os.devnull
+        # `open(4)` takes over a file that is already open, and closes it. That may be our own line to the parent.
+        borrowed = isinstance(args[0], int) and _doing == "calling"
+        bad = borrowed or (isinstance(args[2], int) and args[2] & WRITE_FLAGS and args[0] != os.devnull)
     else:
         bad = event in FORBIDDEN or event.startswith(FORBIDDEN_FAMILIES)
     if not bad or (_doing != "calling" and event.startswith(FINE_WHEN_IMPORTING)):

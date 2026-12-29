@@ -1,5 +1,6 @@
 """Survey a module: put questions to a worker, survive whatever the code under test does to it."""
 
+import contextlib
 import json
 import queue
 import subprocess
@@ -11,6 +12,7 @@ from os import environ
 from pathlib import Path
 
 from almost_laws.shapes import SHAPES
+from almost_laws.values import merge
 
 HERE = Path(__file__).parent
 # Load this very copy of Almost without putting its neighbours in reach of the code under test.
@@ -77,7 +79,8 @@ class Session:
         if self.worker:
             self.worker.kill()
             self.worker.wait()
-            self.worker.stdin.close()
+            with contextlib.suppress(OSError):  # it may have died with half a question unread
+                self.worker.stdin.close()
 
     def _start(self) -> None:
         self._stop()
@@ -161,17 +164,17 @@ def _forward(stream, lines: queue.Queue) -> None:
     lines.put(None)
 
 
-def laws(signatures: dict[str, list]) -> Iterator[tuple[str, list[str], str]]:
-    """Every (shape, functions, kind) worth asking about."""
+def laws(signatures: dict[str, list]) -> Iterator[tuple[str, list[str], tuple[str, ...]]]:
+    """Every (shape, functions, kinds of input) worth asking about."""
     for name, accepted in signatures.items():
         for signature in accepted:
             for shape in SHAPES:
-                fits = shape.arity == len(signature) and len(set(signature)) == 1
-                if not fits or (shape.kinds and signature[0] not in shape.kinds):
+                kinds = shape.inputs(tuple(signature))
+                if not kinds:
                     continue
                 for other in signatures if shape.pair else [None]:
                     if other != name:
-                        yield shape.name, [name] if other is None else [name, other], signature[0]
+                        yield shape.name, [name] if other is None else [name, other], kinds
 
 
 def survey(
@@ -182,21 +185,30 @@ def survey(
     patience: float = 10,
     python: str = sys.executable,
 ) -> dict:
-    """Return {"module", "functions", "laws", "skipped"}. `path` is searched before anything installed."""
+    """Return {"module", "functions", "laws", "skipped", "unjudged"}. `path` is searched before anything installed.
+
+    `skipped` functions misbehaved. `unjudged` ones did not, but no law about them could be tested.
+    """
     with tempfile.TemporaryDirectory() as elsewhere, Session(module, path or (), python, patience, elsewhere) as session:
         names = [name for name, about in session.functions.items() if about["first"] == name]
         skipped = {name: f"not imported: {reason}" for name, reason in session.failed.items()}
-        signatures, found = {}, []
+        signatures, constants, unjudged, found = {}, {}, {}, []
         for name in names:
             try:
-                signatures[name] = session.ask("audition", [name])["signatures"]
+                reply = session.ask("audition", [name])
+                signatures[name], constants[name] = reply["signatures"], reply["constants"]
+                unjudged[name] = reply["reason"] or "no law could be tested on enough inputs"
             except Lost as lost:
                 skipped[lost.name] = lost.reason
-        for shape, involved, kind in laws(signatures):
+        for shape, involved, kinds in laws(signatures):
             if skipped.keys().isdisjoint(involved):
+                hints = merge(*(constants[name] for name in involved))
                 try:
-                    found.append(session.ask("judge", involved, shape=shape, kind=kind, tries=tries, seed=seed)["law"])
+                    reply = session.ask("judge", involved, shape=shape, kinds=kinds, tries=tries, seed=seed, constants=hints)
+                    found.append(reply["law"])
                 except Lost as lost:
                     skipped[lost.name] = lost.reason
     kept = [law for law in found if law and skipped.keys().isdisjoint(law["functions"])]
-    return {"module": module, "functions": names, "laws": kept, "skipped": skipped}
+    judged = {law["functions"][0] for law in kept} | skipped.keys()
+    unjudged = {name: reason for name, reason in unjudged.items() if name not in judged}
+    return {"module": module, "functions": names, "laws": kept, "skipped": skipped, "unjudged": unjudged}

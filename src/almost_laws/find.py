@@ -63,7 +63,7 @@ def summarize(report: dict) -> str:
             lines += [f"  {describe(held[0])}", ""]
             continue
         if shape in PAIRS:
-            lines += _round_trips(held, kind, short)
+            lines += _partners(held, shape, kind, short)
             continue
         odd = [law for law in laws if (law["shape"], law["kind"]) == (shape, kind) and law["status"] != "held"]
         if len(held) < 3 or len(odd) * 3 > len(held):
@@ -78,18 +78,19 @@ def summarize(report: dict) -> str:
     return "\n".join(lines)
 
 
-def _round_trips(held: list[dict], kind: str, short) -> list[str]:
-    """`a85encode, then a85decode`. Functions undone by exactly the same others share a line."""
-    undone_by: dict[str, list[str]] = {}
+def _partners(held: list[dict], shape: str, kind: str, short) -> list[str]:
+    """`a85encode, then a85decode`. Functions with exactly the same partners share a line."""
+    link = "and" if shape == "same answer" else "then"
+    partners: dict[str, list[str]] = {}
     for law in held:
         there, back = map(short, law["functions"])
-        undone_by.setdefault(there, []).append(back)
+        partners.setdefault(there, []).append(back)
     families: dict[tuple, list[str]] = {}
-    for there, backs in undone_by.items():
+    for there, backs in partners.items():
         families.setdefault(tuple(backs), []).append(there)
     return [
-        f"  g(f(x)) == x    [{kind}]",
-        *(f"    {' or '.join(theres)}, then {' or '.join(backs)}" for backs, theres in families.items()),
+        f"  {STATEMENTS[shape]}    [{kind}]",
+        *(f"    {' or '.join(theres)}, {link} {' or '.join(backs)}" for backs, theres in families.items()),
         f"    held at least {min(law['told'] for law in held)} times each",
         "",
     ]
