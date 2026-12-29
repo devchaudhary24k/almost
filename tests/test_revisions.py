@@ -3,7 +3,7 @@ import json
 import pytest
 
 from almost_laws.cli import main
-from almost_laws.revisions import GitError, dependencies_changed, fork_point, git, root, unpacked
+from almost_laws.revisions import GitError, add_generated, dependencies_changed, fork_point, git, root, unpacked
 
 CART = "def total(prices: list[int]) -> int:\n    return {}\n"
 
@@ -62,6 +62,29 @@ def test_diff_from_inside_a_repository(repository, monkeypatch, capsys):
     result = json.loads(capsys.readouterr().out)
     assert result["verdict"] == "broken"
     assert result["base"] == fork_point(repository, "main")
+
+
+def test_files_made_by_a_build_are_there_for_the_old_version_too(tmp_path, monkeypatch, capsys):
+    def commit(answer):
+        (tmp_path / "shop" / "__init__.py").write_text("from shop._version import version\n" + CART.format(answer))
+        git("add", "-A", cwd=tmp_path)
+        git("-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qm", "x", cwd=tmp_path)
+
+    git("init", "-qb", "main", cwd=tmp_path)
+    (tmp_path / "shop").mkdir()
+    (tmp_path / ".gitignore").write_text("_version.py\nsecrets/\n")
+    commit("sum(prices)")
+    commit("len(prices)")
+    (tmp_path / "shop" / "_version.py").write_text("version = '1'")
+    (tmp_path / "secrets").mkdir()
+    (tmp_path / "secrets" / "key").write_text("not part of the package")
+    monkeypatch.chdir(tmp_path)
+    assert main(["diff", "shop", "--base", "HEAD~1"]) == 0
+    assert "shop.total" in capsys.readouterr().out
+    with unpacked(tmp_path, "HEAD~1") as before:
+        add_generated(tmp_path, before, [tmp_path / "shop"])
+        assert (before / "shop" / "_version.py").exists()
+        assert not (before / "secrets").exists()
 
 
 def test_diff_says_when_it_could_not_compare(repository, monkeypatch, capsys):
