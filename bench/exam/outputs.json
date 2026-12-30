@@ -1,0 +1,1198 @@
+[
+ {
+  "project": "datadog",
+  "commit": "c3c5525dc4b99b41b8163b158e43f59a17b82f87",
+  "parent": "0901e1a068e6cd6f34c7bcb9b187a4ada5dc6917",
+  "date": "2026-03-05T18:20:06+01:00",
+  "expected": "quiet",
+  "title": "refactor: use list `join` instead of % formatting in `_serialize_metric`",
+  "modules": [
+   "datadog.dogstatsd.base"
+  ],
+  "text": "This change edited code, but none of it could be checked.\n\nThe 58 functions we could check did not change, nor run what did.\n\nNot checked: 1\n  datadog.dogstatsd.base.DogStatsd._serialize_metric  edited, but we did not see it run\n\nAlso not checked: 196 functions this change did not edit.\n\nThis is evidence, not proof. Review what was not checked yourself.\n\n",
+  "code": 0,
+  "seconds": 119
+ },
+ {
+  "project": "narwhals",
+  "commit": "318b4298a102033589a59407b701c8b7a8b60bd1",
+  "parent": "681df9b3bc98b72fb210ed753797a0b838776b27",
+  "date": "2026-12-14T13:09:27-05:00",
+  "expected": "quiet",
+  "title": "refactor: trim unused isinstance_or_issubclass overloads (#4288)",
+  "modules": [
+   "narwhals._utils"
+  ],
+  "text": "This change edited code, but none of it could be checked.\n\nThe 36 functions we could check did not change, nor run what did.\n\nNot checked: 4\n  narwhals.dtypes.isinstance_or_issubclass  rejects nearly everything we feed it\n  narwhals.sql                              ModuleNotFoundError: No module named 'duckdb'\n  narwhals._utils                           edited, but we did not see it run\n  narwhals._utils.isinstance_or_issubclass  edited, but we did not see it run\n\nAlso not checked: 617 functions this change did not edit.\n\nThis is evidence, not proof. Review what was not checked yourself.\n\n",
+  "code": 0,
+  "seconds": 95
+ },
+ {
+  "project": "narwhals",
+  "commit": "0121728f8d35367f36acefefaf3c5168e76347e6",
+  "parent": "d7f086e1366af1f5a9f54fe8032d010892519460",
+  "date": "2026-12-06T18:13:44+01:00",
+  "expected": "loud",
+  "title": "fix: `repr` raising `AttributeError` on Pyodide (#4297)",
+  "modules": [
+   "narwhals._utils"
+  ],
+  "proof": [
+   "tests.repr_test::test_generate_repr_without_terminal_size"
+  ],
+  "text": "No differences found in the 35 functions we could check (1 edited).\n\n  narwhals.dataframe.generate_repr  same answer on all 1000 inputs\n\nNot checked: 1\n  narwhals.sql  ModuleNotFoundError: No module named 'duckdb'\n\nAlso not checked: 607 functions this change did not edit.\n\nThis is evidence, not proof. Review what was not checked yourself.\n\n",
+  "code": 0,
+  "seconds": 88
+ },
+ {
+  "project": "narwhals",
+  "commit": "e5b0c90b1c70ddb648752641e7e2a50851d8a9e3",
+  "parent": "1c001dd0356a0d4b60aca6d46433286be566ee53",
+  "date": "2026-11-06T14:59:52Z",
+  "expected": "quiet",
+  "title": "refactor: Simplify `Selector` set ops implementation (#4088)",
+  "modules": [
+   "narwhals.selectors"
+  ],
+  "text": "This change edited code, but none of it could be checked.\n\nThe 35 functions we could check did not change, nor run what did.\n\nNot checked: 7\n  narwhals.sql                              ModuleNotFoundError: No module named 'duckdb'\n  narwhals.selectors                        edited, but we did not see it run\n  narwhals.selectors.Selector.__add__       edited, but we did not see it run\n  narwhals.selectors.Selector.__or__        edited, but we did not see it run\n  narwhals.selectors.Selector.__and__       edited, but we did not see it run\n  narwhals.selectors.Selector.__sub__       edited, but we did not see it run\n  narwhals.selectors.Selector._with_set_op  edited, but we did not see it run\n\nAlso not checked: 602 functions this change did not edit.\n\nThis is evidence, not proof. Review what was not checked yourself.\n\n",
+  "code": 0,
+  "seconds": 87
+ },
+ {
+  "project": "narwhals",
+  "commit": "7fda0a5008dfc7afdc9936d04d878968254a08ee",
+  "parent": "2fc0bf3419d39313296b6f734f6d98311f30e121",
+  "date": "2026-09-21T14:53:59+01:00",
+  "expected": "quiet",
+  "title": "typing: Use `IntoDataFrameT | IntoLazyFrameT` instead of `IntoFrameT` (#3949)",
+  "modules": [
+   "narwhals._native",
+   "narwhals.stable.v1.typing"
+  ],
+  "text": "This change edited code, but none of it could be checked.\n\nThe 35 functions we could check did not change, nor run what did.\n\nNot checked: 3\n  narwhals.sql               ModuleNotFoundError: No module named 'duckdb'\n  narwhals._native           edited, but we did not see it run\n  narwhals.stable.v1.typing  edited, but we did not see it run\n\nAlso not checked: 596 functions this change did not edit.\n\nThis is evidence, not proof. Review what was not checked yourself.\n\n",
+  "code": 0,
+  "seconds": 85
+ },
+ {
+  "project": "aiohttp-retry",
+  "commit": "ba2169891f5b32a5c59e48ca185dd8e68e44ded7",
+  "parent": "c5e6bb74b5373650527bc1f5c29ba5ad145dea48",
+  "date": "2022-10-11T15:44:55+03:00",
+  "expected": "quiet",
+  "title": "refactor: _RequestContext._do_request() (#85)",
+  "modules": [
+   "aiohttp_retry.client"
+  ],
+  "text": "This change edited code, but none of it could be checked.\n\nThe 11 functions we could check did not change, nor run what did.\n\nNot checked: 3\n  aiohttp_retry.client._RequestContext._is_status_code_ok  edited, but we did not see it run\n  aiohttp_retry.client._RequestContext._do_request         edited, but we did not see it run\n  aiohttp_retry.client._RequestContext._is_skip_retry      edited, but we did not see it run\n\nAlso not checked: 15 functions this change did not edit.\n\nThis is evidence, not proof. Review what was not checked yourself.\n\n",
+  "code": 0,
+  "seconds": 2
+ },
+ {
+  "project": "pytest-unordered",
+  "commit": "9efae149fd3e4191f2f55ac8c57f50af5fb31d62",
+  "parent": "05504ddffbffc75e51b838f775716137379cc99b",
+  "date": "2024-07-05T23:21:37+07:00",
+  "expected": "quiet",
+  "title": "Optimize new code in compare_to",
+  "modules": [
+   "pytest_unordered"
+  ],
+  "text": "No differences found in the 3 functions we could check (1 edited).\n\n  pytest_unordered.UnorderedList.compare_to  same answer on all 6000 inputs\n\nNot checked: 2 functions this change did not edit.\n\nThis is evidence, not proof.\n\n",
+  "code": 0,
+  "seconds": 3
+ },
+ {
+  "project": "pytest-randomly",
+  "commit": "93195522738a89381aeb4104d6396a901aae63f0",
+  "parent": "54f22cf76770a4a557cac02501e047f41fcd23c7",
+  "date": "2026-11-08T23:18:01Z",
+  "expected": "loud",
+  "title": "Fix crash on surrogate characters in test node IDs (#751)",
+  "modules": [
+   "pytest_randomly"
+  ],
+  "proof": [
+   "tests.test_pytest_randomly::test_crc32_surrogates",
+   "tests.test_pytest_randomly::test_undecodable_filename"
+  ],
+  "text": "This change edited code, but none of it could be checked.\n\nNot checked: 1\n  pytest_randomly._crc32  edited, but we did not see it run\n\nAlso not checked: 11 functions this change did not edit.\n\n",
+  "code": 0,
+  "seconds": 5
+ },
+ {
+  "project": "pytest-randomly",
+  "commit": "54f22cf76770a4a557cac02501e047f41fcd23c7",
+  "parent": "8f9e11adfc73860b65f987a066d0d0112e0d2afa",
+  "date": "2026-11-08T23:02:20Z",
+  "expected": "loud",
+  "title": "Fix --randomly-seed=last with pytest-xdist (#755)",
+  "modules": [
+   "pytest_randomly"
+  ],
+  "proof": [
+   "tests.test_pytest_randomly::test_xdist_last_seed_with_cache_clear"
+  ],
+  "text": "This change edited code, but none of it could be checked.\n\nNot checked: 1\n  pytest_randomly.pytest_configure  config wants Config\n\nAlso not checked: 10 functions this change did not edit.\n\n",
+  "code": 0,
+  "seconds": 5
+ },
+ {
+  "project": "pytest-randomly",
+  "commit": "49c8c1bb487d03ca1bda2ac7567e4205bf82aae6",
+  "parent": "c9181c28607e990123ee480200ae2e684f58e7b6",
+  "date": "2026-04-20T12:51:15Z",
+  "expected": "loud",
+  "title": "Fix a crash with Faker installed and plugin disabled (#721)",
+  "modules": [
+   "pytest_randomly"
+  ],
+  "proof": [
+   "tests.test_pytest_randomly::test_faker_enabled_disabled"
+  ],
+  "text": "This change edited code, but none of it could be checked.\n\nNot checked: 1\n  pytest_randomly  edited, but we did not see it run\n\nAlso not checked: 11 functions this change did not edit.\n\n",
+  "code": 0,
+  "seconds": 4
+ },
+ {
+  "project": "aioice",
+  "commit": "78d39f4fb0d7172c47303ec586d5d07ec8782363",
+  "parent": "53e7f37458318d5575bee237b4e2bfe40a58ab3f",
+  "date": "2026-11-02T08:02:51+01:00",
+  "expected": "quiet",
+  "title": "Use dnspython's own type annotations",
+  "modules": [
+   "aioice.mdns"
+  ],
+  "text": "No comparison was made.\n\n  could not import aioice: touches the outside world when imported (open)\n\nThis says nothing about the change.\n\nA dependency file changed too, but both versions ran with the same packages (see --before-python).\n",
+  "code": 2,
+  "seconds": 0
+ },
+ {
+  "project": "aioice",
+  "commit": "c520fddc6ff74ac27e11b244b6d8e4d98156f28d",
+  "parent": "a9107926ba625cb7e9e28491e18db3f50c15b5d3",
+  "date": "2025-11-28T15:12:55+01:00",
+  "expected": "loud",
+  "title": "Fix ICE username/password validation (#103)",
+  "modules": [
+   "aioice.ice"
+  ],
+  "proof": [
+   "tests.test_ice.IceConnectionTest::test_local_username_and_password"
+  ],
+  "text": "No comparison was made.\n\n  could not import aioice: touches the outside world when imported (open)\n\nThis says nothing about the change.\n\n",
+  "code": 2,
+  "seconds": 0
+ },
+ {
+  "project": "aioice",
+  "commit": "1e75be662ffb43b4ac16b673416058b888bf5386",
+  "parent": "5981d62264854e12cd4e322520779365cd505232",
+  "date": "2023-04-01T12:27:44+02:00",
+  "expected": "quiet",
+  "title": "Remove a cast which is flagged as redundant by mypy",
+  "modules": [
+   "aioice.mdns"
+  ],
+  "text": "No comparison was made.\n\n  could not import aioice: touches the outside world when imported (open)\n\nThis says nothing about the change.\n\n",
+  "code": 2,
+  "seconds": 0
+ },
+ {
+  "project": "atlassian-python-api",
+  "commit": "727fc53640b15eea65aba8560b5b5d26cbcbbfeb",
+  "parent": "8b13f67d8142c966bfc37d57306e935229a92895",
+  "date": "2026-12-07T22:30:35+02:00",
+  "expected": "loud",
+  "title": "Fix Confluence DC user/group/space-permissions endpoints (#1773)",
+  "modules": [
+   "atlassian.confluence.server"
+  ],
+  "proof": [
+   "tests.confluence.test_confluence_server.TestConfluenceServer::test_get_space_permissions",
+   "tests.confluence.test_confluence_server.TestConfluenceServer::test_add_user_to_group",
+   "tests.confluence.test_confluence_server.TestConfluenceServer::test_remove_user_from_group",
+   "tests.confluence.test_confluence_server.TestConfluenceServer::test_add_user_uses_admin_rest_api",
+   "tests.confluence.test_confluence_server.TestConfluenceServer::test_add_space_permissions_sends_dc_payload"
+  ],
+  "text": "Ran out of time, so this is not a clean bill of health.\n\nNo difference so far in the 110 functions we got to (0 edited).\n\nNot checked: 13\n  atlassian.confluence.server.Server.get_blueprint_templates    touches the outside world (socket.getaddrinfo)\n  atlassian.confluence.server.Server.get_content_template       touches the outside world (socket.getaddrinfo)\n  atlassian.confluence.server.Server.get_content_templates      touches the outside world (socket.getaddrinfo)\n  atlassian.confluence.server.Server.get_space_permissions      touches the outside world (socket.getaddrinfo)\n  atlassian.confluence.server.Server.get_space_settings         touches the outside world (socket.getaddrinfo)\n  atlassian.confluence.server.Server.get_template               touches the outside world (socket.getaddrinfo)\n  atlassian.confluence.server.Server.get_templates              touches the outside world (socket.getaddrinfo)\n  atlassian.confluence.server.Server.remove_template            touches the outside world (socket.getaddrinfo)\n  atlassian.confluence.server.Server.create_or_update_template  edited, but we did not see it run\n  atlassian.confluence.server.Server.add_user                   edited, but we did not see it run\n  ... and 3 more.\n\nAlso not checked: 800 functions this change did not edit.\n\nNot reached in time: 4557 functions. What the change edited came first.\n\nNot asked in time: 22 laws.\n\nThis is evidence, not proof. Review what was not checked yourself.\n\n",
+  "code": 0,
+  "seconds": 301
+ },
+ {
+  "project": "atlassian-python-api",
+  "commit": "e1a5e7a6195297e8ac85fb62ce3abfa0b086b7ec",
+  "parent": "d940808b014da299322bdfbb804d464bd2837975",
+  "date": "2026-12-07T01:06:58+02:00",
+  "expected": "loud",
+  "title": "CloudAdmin: fix domains/events version and deprecate invalid users/search route (#1777)",
+  "modules": [
+   "atlassian.cloud_admin"
+  ],
+  "proof": [
+   "tests.cloud_admin.test_cloud_admin.TestCloudAdmin::test_domains_and_events_use_v1_endpoints"
+  ],
+  "text": "Ran out of time, so this is not a clean bill of health.\n\nNo difference so far in the 111 functions we got to (0 edited).\n\nNot checked: 5\n  atlassian.cloud_admin.CloudAdmin.get_domains                       touches the outside world (socket.getaddrinfo)\n  atlassian.cloud_admin.CloudAdmin.get_events                        touches the outside world (socket.getaddrinfo)\n  atlassian.cloud_admin.CloudAdminOrgs.search_users_in_organization  touches the outside world (socket.getaddrinfo)\n  atlassian.cloud_admin.CloudAdmin.get_domain                        edited, but we did not see it run\n  atlassian.cloud_admin.CloudAdmin.get_event                         edited, but we did not see it run\n\nAlso not checked: 790 functions this change did not edit.\n\nNot reached in time: 4492 functions. What the change edited came first.\n\nNot asked in time: 22 laws.\n\nThis is evidence, not proof. Review what was not checked yourself.\n\n",
+  "code": 0,
+  "seconds": 301
+ },
+ {
+  "project": "atlassian-python-api",
+  "commit": "64f859ffbbb3008ff7dcb891cb29139c5734516c",
+  "parent": "5eea5c454eb894679a97115a9451c657bce32794",
+  "date": "2026-12-06T15:45:26+02:00",
+  "expected": "loud",
+  "title": "Fix Crowd attribute store methods and user_rename request bodies (#1767)",
+  "modules": [
+   "atlassian.crowd"
+  ],
+  "proof": [
+   "tests.crowd.test_crowd::test_crowd_user_group_and_attribute_helpers",
+   "tests.crowd.test_crowd::test_user_password_and_reminder_methods",
+   "tests.test_crowd.TestCrowdUserManagement::test_user_rename",
+   "tests.test_crowd.TestCrowdUserManagement::test_user_store_attributes",
+   "tests.test_crowd.TestCrowdGroupManagement::test_group_store_attributes"
+  ],
+  "text": "Ran out of time, so this is not a clean bill of health.\n\nNo difference so far in the 111 functions we got to (0 edited).\n\nNot checked: 4\n  atlassian.crowd.Crowd.user_store_attributes   edited, but we did not see it run\n  atlassian.crowd.Crowd.group_store_attributes  edited, but we did not see it run\n  atlassian.crowd.Crowd.user_rename             edited, but we did not see it run\n  atlassian.crowd.Crowd._wrap_attributes        edited, but we did not see it run\n\nAlso not checked: 790 functions this change did not edit.\n\nNot reached in time: 4496 functions. What the change edited came first.\n\nNot asked in time: 22 laws.\n\nThis is evidence, not proof. Review what was not checked yourself.\n\n",
+  "code": 0,
+  "seconds": 302
+ },
+ {
+  "project": "atlassian-python-api",
+  "commit": "18e3dd3a835142a1cba6a0c86b2529a64475f9ec",
+  "parent": "c69eb92ba214c2f21e93f1e25a24fe314cd75e11",
+  "date": "2026-08-03T15:51:32+03:00",
+  "expected": "quiet",
+  "title": "Improve typing experience of Jira instanziation (#1644)",
+  "modules": [
+   "atlassian.jira",
+   "atlassian.typehints"
+  ],
+  "text": "Ran out of time, so this is not a clean bill of health.\n\nNo difference so far in the 115 functions we got to (1 edited).\n\n  atlassian.jira.Jira.__init__  same answer on all 1000 inputs\n\nNot checked: 3\n  atlassian.jira.copy_type       new, so there is nothing to compare it with\n  atlassian.typehints._T         edited, but we did not see it run\n  atlassian.typehints.copy_type  edited, but we did not see it run\n\nAlso not checked: 517 functions this change did not edit.\n\nNot reached in time: 2341 functions. What the change edited came first.\n\nThis is evidence, not proof. Review what was not checked yourself.\n\n",
+  "code": 0,
+  "seconds": 301
+ },
+ {
+  "project": "websocket-client",
+  "commit": "d1226f76f65b5d8f01ead48a190d9abc879aaa3d",
+  "parent": "3f6838d55b323e2aac1da149e498fe9037d6dfa1",
+  "date": "2026-10-20T00:00:00Z",
+  "expected": "loud",
+  "title": "Fix 743bb1b, match http_proxy by exact case for CGI on some Windows environments",
+  "modules": [
+   "websocket._url"
+  ],
+  "proof": [
+   "websocket.tests.test_url.ProxyInfoTest::test_cgi_ignores_http_proxy_with_case_insensitive_environ"
+  ],
+  "text": "This change edited code, but none of it could be checked.\n\nThe 5 functions we could check did not change, nor run what did.\n\nNot checked: 1\n  websocket._url.get_proxy_info  edited, but we did not see it run\n\nAlso not checked: 11 functions this change did not edit.\n\nThis is evidence, not proof. Review what was not checked yourself.\n\n",
+  "code": 0,
+  "seconds": 2
+ },
+ {
+  "project": "websocket-client",
+  "commit": "148bfbefd5d4499ff3259ee8eb65bfbe0ce43efd",
+  "parent": "4f46495a700472000df29eedfeefd5f97360292b",
+  "date": "2026-10-20T00:00:00Z",
+  "expected": "loud",
+  "title": "Fix 65120f3, 7a4d086. Treat empty ca_certs/ca_cert_path as unset so WEBSOCKET_CLIENT_CA_BUNDLE still applies",
+  "modules": [
+   "websocket._http"
+  ],
+  "proof": [
+   "websocket.tests.test_ssl_edge_cases.SSLEdgeCasesTest::test_empty_ca_setting_is_not_a_pin"
+  ],
+  "text": "This change edited code, but none of it could be checked.\n\nThe 5 functions we could check did not change, nor run what did.\n\nNot checked: 2\n  websocket._http._wrap_sni_socket  edited, but we did not see it run\n  websocket._http._ssl_socket       edited, but we did not see it run\n\nAlso not checked: 11 functions this change did not edit.\n\nThis is evidence, not proof. Review what was not checked yourself.\n\n",
+  "code": 0,
+  "seconds": 2
+ },
+ {
+  "project": "websocket-client",
+  "commit": "67f0784647e36b5341fa190973d1cc36e8fd1cdc",
+  "parent": "3012defbf136d4d2fc5177ad6c468edba6e45012",
+  "date": "2026-10-20T00:00:00Z",
+  "expected": "loud",
+  "title": "Keep the close handshake when close() runs concurrently (fix #1066 regression)",
+  "modules": [
+   "websocket._core"
+  ],
+  "proof": [
+   "websocket.tests.test_websocket.WebSocketCoreUnitTests::test_concurrent_close_keeps_close_handshake"
+  ],
+  "text": "This change edited code, but none of it could be checked.\n\nThe 5 functions we could check did not change, nor run what did.\n\nNot checked: 2\n  websocket._core.WebSocket.__init__  edited, but we did not see it run\n  websocket._core.WebSocket.close     edited, but we did not see it run\n\nAlso not checked: 11 functions this change did not edit.\n\nThis is evidence, not proof. Review what was not checked yourself.\n\n",
+  "code": 0,
+  "seconds": 2
+ },
+ {
+  "project": "websocket-client",
+  "commit": "54b3013cb3fb5b116b98dea4d2f6ee59679241f5",
+  "parent": "51065a113d7c556ff7436457a4640200678d6271",
+  "date": "2023-06-12T00:00:00Z",
+  "expected": "quiet",
+  "title": "improve typehints",
+  "modules": [
+   "websocket._app"
+  ],
+  "text": "This change edited code, but none of it could be checked.\n\nThe 4 functions we could check did not change, nor run what did.\n\nNot checked: 1\n  websocket._app.WebSocketApp._send_ping  edited, but we did not see it run\n\nAlso not checked: 12 functions this change did not edit.\n\nThis is evidence, not proof. Review what was not checked yourself.\n\n",
+  "code": 0,
+  "seconds": 1
+ },
+ {
+  "project": "websocket-client",
+  "commit": "c448bc808bceb9d92508b533ff68076dc426485a",
+  "parent": "a7be33d01ac4b39ea690dd53debd7be979e439f0",
+  "date": "2023-06-09T11:19:56+02:00",
+  "expected": "quiet",
+  "title": "Change tuple typing for recv (#914)",
+  "modules": [
+   "websocket._wsdump"
+  ],
+  "text": "No differences found in the 4 functions we could check (0 edited).\n\nNot checked: 12 functions this change did not edit.\n\nThis is evidence, not proof.\n\n",
+  "code": 0,
+  "seconds": 1
+ },
+ {
+  "project": "hishel",
+  "commit": "9b6d986f1ce58c40b18e58ff3f226c7802cac332",
+  "parent": "75212fba3cf192a06b849d2ee1acf2eed033589e",
+  "date": "2026-12-05T18:43:59+04:00",
+  "expected": "loud",
+  "title": "fix(spec): count the received Age header toward a response's age",
+  "modules": [
+   "hishel._core._spec"
+  ],
+  "proof": [
+   "tests._core.spec.test_scenarios::test_received_age_counts_toward_staleness[True]",
+   "tests._core.spec.test_scenarios::test_received_age_counts_toward_staleness[False]",
+   "tests._core.spec.test_scenarios::test_first_member_of_a_list_based_age_is_used",
+   "tests._core.spec.test_scenarios::test_received_age_on_a_304_counts_toward_staleness"
+  ],
+  "text": "This change edited code, but none of it could be checked.\n\nThe 1 function we could check did not change, nor run what did.\n\nNot checked: 3\n  hishel._core._spec.refresh_response_headers  edited, but we did not see it run\n  hishel._core._spec.CacheMiss.next            edited, but we did not see it run\n  hishel._core._spec.set_origination_date      edited, but we did not see it run\n\nThis is evidence, not proof. Review what was not checked yourself.\n\n",
+  "code": 0,
+  "seconds": 6
+ },
+ {
+  "project": "hishel",
+  "commit": "44bd26b68942ee18803b4e3c17c97d27508828db",
+  "parent": "a2afd91ad34c25f2ace1e1b804e9d7bcbd1e2724",
+  "date": "2026-12-05T12:45:00+04:00",
+  "expected": "loud",
+  "title": "fix(spec): add a Date header to stored responses that lack one (#505)",
+  "modules": [
+   "hishel._core._spec"
+  ],
+  "proof": [
+   "tests._core.spec.test_scenarios::test_response_without_valid_date_goes_stale[headers0]",
+   "tests._core.spec.test_scenarios::test_response_without_valid_date_goes_stale[headers1]"
+  ],
+  "text": "This change edited code, but none of it could be checked.\n\nThe 1 function we could check did not change, nor run what did.\n\nNot checked: 1\n  hishel._core._spec.CacheMiss.next  edited, but we did not see it run\n\nThis is evidence, not proof. Review what was not checked yourself.\n\n",
+  "code": 0,
+  "seconds": 6
+ },
+ {
+  "project": "hishel",
+  "commit": "a2afd91ad34c25f2ace1e1b804e9d7bcbd1e2724",
+  "parent": "a913d75b1508a97896f5b50bde54114ac482ec78",
+  "date": "2026-11-22T20:21:45+04:00",
+  "expected": "loud",
+  "title": "fix: honor request cache freshness directives (#503)",
+  "modules": [
+   "hishel._core._spec"
+  ],
+  "proof": [
+   "tests._core.spec.test_scenarios::test_request_freshness_constraints_require_revalidation[max-age=0]",
+   "tests._core.spec.test_scenarios::test_request_freshness_constraints_require_revalidation[max-age=9]",
+   "tests._core.spec.test_scenarios::test_request_freshness_constraints_require_revalidation[min-fresh=51]",
+   "tests._core.spec.test_scenarios::test_request_freshness_constraints_require_revalidation[max-age=60, min-fresh=51]",
+   "tests._core.spec.test_scenarios::test_request_freshness_constraints_require_revalidation[max-age=9, min-fresh=0]",
+   "tests._core.spec.test_scenarios::test_request_freshness_constraints_override_allow_stale[max-age=19]",
+   "tests._core.spec.test_scenarios::test_request_freshness_constraints_override_allow_stale[min-fresh=0]"
+  ],
+  "text": "This change edited code, but none of it could be checked.\n\nThe 1 function we could check did not change, nor run what did.\n\nNot checked: 1\n  hishel._core._spec.IdleClient.next  edited, but we did not see it run\n\nThis is evidence, not proof. Review what was not checked yourself.\n\n",
+  "code": 0,
+  "seconds": 6
+ },
+ {
+  "project": "hishel",
+  "commit": "fb80ab126f7fdc7308488daf2338bb50baa79012",
+  "parent": "4d698db81f761321f929fff02276acee64dbfbea",
+  "date": "2026-08-10T20:20:06+04:00",
+  "expected": "quiet",
+  "title": "refactor(storage): Gate optional sqlite imports behind TYPE_CHECKING instead of wrapping classes in try/except.",
+  "modules": [
+   "hishel._core._storages._async_sqlite",
+   "hishel._core._storages._sync_sqlite"
+  ],
+  "text": "This change edited code, but none of it could be checked.\n\nThe 4 functions we could check did not change, nor run what did.\n\nNot checked: 38\n  hishel._core._storages._async_sqlite                                          edited, but we did not see it run\n  hishel._core._storages._async_sqlite.AsyncSqliteStorage.__init__              edited, but we did not see it run\n  hishel._core._storages._async_sqlite.AsyncSqliteStorage._ensure_connection    edited, but we did not see it run\n  hishel._core._storages._async_sqlite.AsyncSqliteStorage._initialize_database  edited, but we did not see it run\n  hishel._core._storages._async_sqlite.AsyncSqliteStorage.create_entry          edited, but we did not see it run\n  hishel._core._storages._async_sqlite.AsyncSqliteStorage.get_entries           edited, but we did not see it run\n  hishel._core._storages._async_sqlite.AsyncSqliteStorage.update_entry          edited, but we did not see it run\n  hishel._core._storages._async_sqlite.AsyncSqliteStorage.refresh_entry_ttl     edited, but we did not see it run\n  hishel._core._storages._async_sqlite.AsyncSqliteStorage.remove_entry          edited, but we did not see it run\n  hishel._core._storages._async_sqlite.AsyncSqliteStorage.close                 edited, but we did not see it run\n  ... and 28 more.\n\nAlso not checked: 6 functions this change did not edit.\n\nThis is evidence, not proof. Review what was not checked yourself.\n\n",
+  "code": 0,
+  "seconds": 6
+ },
+ {
+  "project": "instructor",
+  "commit": "faa7fbb198d3d82269e81dfeeb9eb8bd93abfdd9",
+  "parent": "e06ee76235d2df05f20c97bf3e8efbf86a361f22",
+  "date": "2026-11-13T20:07:20+01:00",
+  "expected": "loud",
+  "title": "fix(anthropic): report max_tokens between iterable stream items (#2991)",
+  "modules": [
+   "instructor.v2.providers.anthropic.handlers"
+  ],
+  "proof": [
+   "tests.v2.test_anthropic_streaming_truncation::test_iterable_reports_max_tokens_between_complete_items[max_tokens-True-False]",
+   "tests.v2.test_anthropic_streaming_truncation::test_iterable_reports_max_tokens_between_complete_items[max_tokens-True-True]"
+  ],
+  "text": "This change edited code, but none of it could be checked.\n\nThe 48 functions we could check did not change, nor run what did.\n\nNot checked: 11\n  instructor.v2.providers.anthropic.handlers.AnthropicJSONHandler.extract_streaming_json                     gives the same answer to everything\n  instructor.v2.providers.anthropic.handlers.AnthropicJSONHandler.extract_streaming_json_async               completion_0 wants AsyncGenerator[Any, None]\n  instructor.v2.providers.anthropic.handlers.AnthropicParallelToolsHandler.extract_streaming_json            gives the same answer to everything\n  instructor.v2.providers.anthropic.handlers.AnthropicParallelToolsHandler.extract_streaming_json_async      completion_0 wants AsyncGenerator[Any, None]\n  instructor.v2.providers.anthropic.handlers.AnthropicStructuredOutputsHandler.extract_streaming_json        gives the same answer to everything\n  instructor.v2.providers.anthropic.handlers.AnthropicStructuredOutputsHandler.extract_streaming_json_async  completion_0 wants AsyncGenerator[Any, None]\n  instructor.v2.providers.anthropic.handlers.AnthropicToolsHandler.extract_streaming_json                    gives the same answer to everything\n  instructor.v2.providers.anthropic.handlers.AnthropicToolsHandler.extract_streaming_json_async              completion_0 wants AsyncGenerator[Any, None]\n  instructor.v2.providers.anthropic.handlers.AnthropicHandlerBase.extract_streaming_json                     edited, but we did not see it run\n  instructor.v2.providers.anthropic.handlers.AnthropicHandlerBase.extract_streaming_json_async               edited, but we did not see it run\n  ... and 1 more.\n\nAlso not checked: 589 functions this change did not edit.\n\nThis is evidence, not proof. Review what was not checked yourself.\n\n",
+  "code": 0,
+  "seconds": 191
+ },
+ {
+  "project": "instructor",
+  "commit": "ee3fa1cff16d9399a38d39b0fc3809efce83494a",
+  "parent": "b7b919fd268af4bf33c873b69d1bbbbb38e5b28e",
+  "date": "2026-11-06T19:28:45+01:00",
+  "expected": "loud",
+  "title": "fix(providers): honor explicit modes across SDK factories (#2963)",
+  "modules": [
+   "instructor.v2.auto_client"
+  ],
+  "proof": [
+   "tests.coverage.test_auto_client_coverage::test_mistral_builder_supports_sdk_v1_export",
+   "tests.coverage.test_auto_client_tail_coverage::test_from_provider_rejects_an_unregistered_perplexity_mode"
+  ],
+  "text": "This change edited code, but none of it could be checked.\n\nThe 48 functions we could check did not change, nor run what did.\n\nNot checked: 7\n  instructor.v2.auto_client._build_mistral        edited, but we did not see it run\n  instructor.v2.auto_client._build_perplexity     edited, but we did not see it run\n  instructor.v2.auto_client._build_groq           edited, but we did not see it run\n  instructor.v2.auto_client._build_writer         edited, but we did not see it run\n  instructor.v2.auto_client._build_cerebras       edited, but we did not see it run\n  instructor.v2.auto_client._build_fireworks      edited, but we did not see it run\n  instructor.v2.auto_client._with_requested_mode  edited, but we did not see it run\n\nAlso not checked: 596 functions this change did not edit.\n\nThis is evidence, not proof. Review what was not checked yourself.\n\n",
+  "code": 0,
+  "seconds": 190
+ },
+ {
+  "project": "instructor",
+  "commit": "899544bd01d3265f0304e2899e8794530bebcebe",
+  "parent": "64872c01b7b72ef4a011a1f06ad840ce19602bb9",
+  "date": "2026-11-05T22:48:49+01:00",
+  "expected": "loud",
+  "title": "fix(providers): route gateway SDK options and type generated factories (#2950)",
+  "modules": [
+   "instructor.v2.auto_client",
+   "instructor.v2.providers.openai.client"
+  ],
+  "proof": [
+   "tests.v2.test_gateway_clients::test_gateway_model_factories_keep_project_and_organization_on_the_sdk"
+  ],
+  "text": "This change edited code, but none of it could be checked.\n\nThe 49 functions we could check did not change, nor run what did.\n\nNot checked: 7\n  instructor.v2.auto_client._build_openai                         edited, but we did not see it run\n  instructor.v2.auto_client._build_openai_compatible              edited, but we did not see it run\n  instructor.v2.auto_client._build_databricks                     edited, but we did not see it run\n  instructor.v2.auto_client._take_openai_sdk_options              edited, but we did not see it run\n  instructor.v2.providers.openai.client._gateway_factory          edited, but we did not see it run\n  instructor.v2.providers.openai.client._GatewayFactory.__call__  edited, but we did not see it run\n  instructor.v2.providers.openai.client._GatewayFactory           edited, but we did not see it run\n\nAlso not checked: 597 functions this change did not edit.\n\nThis is evidence, not proof. Review what was not checked yourself.\n\n",
+  "code": 0,
+  "seconds": 212
+ },
+ {
+  "project": "instructor",
+  "commit": "a937635109868711a8b3e788eb7a7a99871ef640",
+  "parent": "28f9147d2c4179e42bf0b53b19ac7a31e0a65dce",
+  "date": "2026-01-15T10:41:53-05:00",
+  "expected": "quiet",
+  "title": "refactor(json_tracker): simplify using sibling heuristic (#2000)",
+  "modules": [
+   "instructor.dsl.json_tracker"
+  ],
+  "text": "1 function can no longer be checked. Is this intended?\n\n  instructor.cli.batch.create_from_file  leaves a thread running\n\nNot checked: 24\n  instructor.dsl.json_tracker.JsonCompleteness.analyze  returns JsonCompleteness, which we cannot compare\n  instructor.cli.cli                                    OpenAIError: Missing credentials. Please pass an `api_key`, `workload_identity`, `admin_api_key`, or set the `OPENAI_API_KEY` or `OPENAI_ADMIN_KEY` environment variable.\n  instructor.cli.files                                  OpenAIError: Missing credentials. Please pass an `api_key`, `workload_identity`, `admin_api_key`, or set the `OPENAI_API_KEY` or `OPENAI_ADMIN_KEY` environment variable.\n  instructor.cli.jobs                                   OpenAIError: Missing credentials. Please pass an `api_key`, `workload_identity`, `admin_api_key`, or set the `OPENAI_API_KEY` or `OPENAI_ADMIN_KEY` environment variable.\n  instructor.dsl.validators.llm_validators              ModuleNotFoundError: No module named 'instructor.dsl.processing'\n  instructor.providers.bedrock.client                   ModuleNotFoundError: No module named 'botocore'\n  instructor.providers.cerebras.client                  ModuleNotFoundError: No module named 'cerebras'\n  instructor.providers.cohere.client                    ModuleNotFoundError: No module named 'cohere'\n  instructor.providers.gemini.client                    ModuleNotFoundError: No module named 'google'\n  instructor.providers.genai.client                     ModuleNotFoundError: No module named 'google'\n  ... and 14 more.\n\nAlso not checked: 304 functions this change did not edit.\n\nThis is evidence, not proof. Review what was not checked yourself.\n\n",
+  "code": 0,
+  "seconds": 87
+ },
+ {
+  "project": "instructor",
+  "commit": "7ff54f75429e0bafc7b02735ebb8990c681386fd",
+  "parent": "d19c4633ff26017bda1bdf886fe59107c3e1026d",
+  "date": "2025-07-18T17:08:23-04:00",
+  "expected": "quiet",
+  "title": "refactor: simplify response handling and enhance documentation for OpenAI modes",
+  "modules": [
+   "instructor.process_response",
+   "instructor.utils.openai"
+  ],
+  "text": "This change edited code, but none of it could be checked.\n\nThe 23 functions we could check did not change, nor run what did.\n\nNot checked: 19\n  instructor.patch.handle_response_model                                 response_model wants type[T] | None\n  instructor.process_response.handle_responses_tools                     response_model wants type[Any]\n  instructor.process_response.handle_responses_tools_with_inbuilt_tools  response_model wants type[Any]\n  instructor.cli.cli                                                     OpenAIError: Missing credentials. Please pass an `api_key`, `workload_identity`, `admin_api_key`, or set the `OPENAI_API_KEY` or `OPENAI_ADMIN_KEY` environment variable.\n  instructor.cli.files                                                   OpenAIError: Missing credentials. Please pass an `api_key`, `workload_identity`, `admin_api_key`, or set the `OPENAI_API_KEY` or `OPENAI_ADMIN_KEY` environment variable.\n  instructor.cli.jobs                                                    OpenAIError: Missing credentials. Please pass an `api_key`, `workload_identity`, `admin_api_key`, or set the `OPENAI_API_KEY` or `OPENAI_ADMIN_KEY` environment variable.\n  instructor.client_bedrock                                              ModuleNotFoundError: No module named 'boto3'\n  instructor.client_cerebras                                             ModuleNotFoundError: No module named 'cerebras'\n  instructor.client_cohere                                               ModuleNotFoundError: No module named 'cohere'\n  instructor.client_fireworks                                            ModuleNotFoundError: No module named 'fireworks'\n  ... and 9 more.\n\nAlso not checked: 274 functions this change did not edit.\n\nThis is evidence, not proof. Review what was not checked yourself.\n\n",
+  "code": 0,
+  "seconds": 63
+ },
+ {
+  "project": "instructor",
+  "commit": "31a75312e596703ad7f55450597241f8a90d7db1",
+  "parent": "a54cccd522507f34dbb5ab8be484d68f60a012d9",
+  "date": "2025-07-07T11:45:00-07:00",
+  "expected": "quiet",
+  "title": "refactor: simplify safety settings configuration for Gemini API (#1659)",
+  "modules": [
+   "instructor.utils"
+  ],
+  "text": "This change edited code, but none of it could be checked.\n\nThe 19 functions we could check did not change, nor run what did.\n\nNot checked: 15\n  instructor.process_response.update_genai_kwargs  rejects nearly everything we feed it\n  instructor.cli.cli                               OpenAIError: Missing credentials. Please pass an `api_key`, `workload_identity`, `admin_api_key`, or set the `OPENAI_API_KEY` or `OPENAI_ADMIN_KEY` environment variable.\n  instructor.cli.files                             OpenAIError: Missing credentials. Please pass an `api_key`, `workload_identity`, `admin_api_key`, or set the `OPENAI_API_KEY` or `OPENAI_ADMIN_KEY` environment variable.\n  instructor.cli.jobs                              OpenAIError: Missing credentials. Please pass an `api_key`, `workload_identity`, `admin_api_key`, or set the `OPENAI_API_KEY` or `OPENAI_ADMIN_KEY` environment variable.\n  instructor.client_bedrock                        ModuleNotFoundError: No module named 'boto3'\n  instructor.client_cerebras                       ModuleNotFoundError: No module named 'cerebras'\n  instructor.client_cohere                         ModuleNotFoundError: No module named 'cohere'\n  instructor.client_fireworks                      ModuleNotFoundError: No module named 'fireworks'\n  instructor.client_gemini                         ModuleNotFoundError: No module named 'google'\n  instructor.client_genai                          ModuleNotFoundError: No module named 'google'\n  ... and 5 more.\n\nAlso not checked: 237 functions this change did not edit.\n\nThis is evidence, not proof. Review what was not checked yourself.\n\n",
+  "code": 0,
+  "seconds": 60
+ },
+ {
+  "project": "reductoai",
+  "commit": "fb22d0a51a09c2f4eed5a11d7bff9db56f0b7a15",
+  "parent": "b66e343a76010085614b2b65b27f9db7ac246d10",
+  "date": "2025-03-17T20:50:23Z",
+  "expected": "loud",
+  "title": "fix(types): handle more discriminated union shapes (#26)",
+  "modules": [
+   "reducto._models"
+  ],
+  "proof": [
+   "tests.test_models::test_discriminated_union_case"
+  ],
+  "text": "This change edited code, but none of it could be checked.\n\nThe 2 functions we could check did not change, nor run what did.\n\nNot checked: 2\n  reducto._models                            edited, but we did not see it run\n  reducto._models._extract_field_schema_pv2  edited, but we did not see it run\n\nAlso not checked: 63 functions this change did not edit.\n\nThis is evidence, not proof. Review what was not checked yourself.\n\n",
+  "code": 0,
+  "seconds": 5
+ },
+ {
+  "project": "cronsim",
+  "commit": "8cb25991fc011510f681d8ddb1ebb6b2b903f8ba",
+  "parent": "2807d891a7b72bb4b6f137d2850622fbdb3cdf33",
+  "date": "2026-11-23T10:26:05+02:00",
+  "expected": "loud",
+  "title": "Fix the parsing of single-item intervals with step",
+  "modules": [
+   "cronsim.cronsim"
+  ],
+  "proof": [
+   "tests.test_cronsim.TestParse::test_it_parses_single_item_interval_with_step",
+   "tests.test_cronsim.TestParse::test_it_parses_single_symoblic_weekday_interval_with_step"
+  ],
+  "text": "No differences found in the 32 functions we could check (0 edited).\n\nNot checked: 57 functions this change did not edit.\n\nThis is evidence, not proof.\n\nA dependency file changed too, but both versions ran with the same packages (see --before-python).\n",
+  "code": 0,
+  "seconds": 18
+ },
+ {
+  "project": "cronsim",
+  "commit": "2fc224a4bc5f5604353e9868429c3bc038b7290e",
+  "parent": "177464d9809b3b555cf1596f17460f8cf75b9d19",
+  "date": "2026-11-04T18:15:07+02:00",
+  "expected": "loud",
+  "title": "Fix a bug in microsecond truncation when iterating in reverse",
+  "modules": [
+   "cronsim.cronsim"
+  ],
+  "proof": [
+   "tests.test_cronsim.TestReverse::test_it_handles_microseconds"
+  ],
+  "text": "No differences found in the 32 functions we could check (1 edited).\n\n  cronsim.cronsim.CronSim.__init__  same answer on all 1000 inputs (on 756 both raise an error)\n\nNot checked: 57 functions this change did not edit.\n\nThis is evidence, not proof.\n\n",
+  "code": 0,
+  "seconds": 19
+ },
+ {
+  "project": "cronsim",
+  "commit": "1b47583694841611e3da3d2d51ec94de4759b95b",
+  "parent": "6e74141ecb90c1ef43c2a7b06d56388fc63db88f",
+  "date": "2024-11-01T18:40:30+02:00",
+  "expected": "quiet",
+  "title": "Tidy up __next__()",
+  "modules": [
+   "cronsim.cronsim"
+  ],
+  "text": "No differences found in the 27 functions we could check (0 edited).\n\nNot checked: 2\n  cronsim.cronsim.CronSim.advance  new, so there is nothing to compare it with\n  cronsim.cronsim.CronSim.reverse  new, so there is nothing to compare it with\n\nAlso not checked: 50 functions this change did not edit.\n\nThis is evidence, not proof. Review what was not checked yourself.\n\n",
+  "code": 0,
+  "seconds": 13
+ },
+ {
+  "project": "cronsim",
+  "commit": "81f4e4f970d0dfe42473d66a945f1e019fa90f25",
+  "parent": "9e18d74df2f5462ba576e18f6f3e9521695e76f3",
+  "date": "2023-04-27T17:05:43+03:00",
+  "expected": "loud",
+  "title": "Fix digital time formatting (use HH:MM instead H:MM)",
+  "modules": [
+   "cronsim.explain"
+  ],
+  "proof": [
+   "tests.test_explain.TestHourField::test",
+   "tests.test_explain.TestSpecificTimes::test",
+   "tests.test_explain.TestSmoke::test"
+  ],
+  "text": "2 functions give different answers. Is this intended?\n\nDifferent answers:\n\ncronsim.cronsim.CronSim.explain: a different answer on 68 of 1000 inputs\n\n                                                                before               after\n  CronSim('0 3 * * 0', datetime.datetime(2000, 1, 1, 12, 0)...  'At 3:00 on Sunday'  'At 03:00 on Sunday'\n\ncronsim.explain.format_time: a different answer on 192 of 1000 inputs\n\n                     before  after\n  format_time(1, 0)  '1:00'  '01:00'\n\nNot checked: 49 functions this change did not edit.\n\nThis is evidence, not proof.\n\n",
+  "code": 0,
+  "seconds": 14
+ },
+ {
+  "project": "glom",
+  "commit": "6fd41340f30519ddc64a546ad2703dfe53f12356",
+  "parent": "e515fb33c7af491c6a20b2618591736361bb1d08",
+  "date": "2026-06-28T20:19:20-07:00",
+  "expected": "loud",
+  "title": "fix Path.__getitem__ off-by-one (GH-299), add test extra to setup.py",
+  "modules": [
+   "glom.core"
+  ],
+  "proof": [
+   "glom.test.test_path_and_t::test_path_getitem"
+  ],
+  "text": "No differences found in the 248 functions we could check (0 edited).\n\nNot checked: 66 functions this change did not edit.\n\nThis is evidence, not proof.\n\nA dependency file changed too, but both versions ran with the same packages (see --before-python).\n",
+  "code": 0,
+  "seconds": 216
+ },
+ {
+  "project": "jupyter-server-terminals",
+  "commit": "1e7661b7ecc229d9dd08afb1fe1e18ab51c714a3",
+  "parent": "1f31c94ddab8cc700dd272e196a8f713c3918990",
+  "date": "2023-10-20T02:25:33Z",
+  "expected": "quiet",
+  "title": "Update ruff and typing (#92)",
+  "modules": [
+   "jupyter_server_terminals.handlers"
+  ],
+  "text": "This change edited code, but none of it could be checked.\n\nNot checked: 1\n  jupyter_server_terminals.handlers.TermSocket.get  application_0 wants tornado.web.Application\n\nAlso not checked: 10 functions this change did not edit.\n\nA dependency file changed too, but both versions ran with the same packages (see --before-python).\n",
+  "code": 0,
+  "seconds": 8
+ },
+ {
+  "project": "django",
+  "commit": "31c3e4cf7544597600141d9be60bd919371114c9",
+  "parent": "f1d11117c6a3e227ce7cdd263cf0743f0eb73070",
+  "date": "2026-10-13T08:42:38-04:00",
+  "expected": "quiet",
+  "title": "Refs #37372 -- Simplified NULL handling logic in sql.Query.build_filter().",
+  "modules": [
+   "django.db.models.sql.query"
+  ],
+  "text": "No comparison was made.\n\n  could not import django: touches the outside world when imported (subprocess.Popen)\n\nThis says nothing about the change.\n\n",
+  "code": 2,
+  "seconds": 3
+ },
+ {
+  "project": "django",
+  "commit": "b5b53afa29c53a79ae92ed5298144db0cab0ea3b",
+  "parent": "13107fa2b2d6d8dd9c1dc74c47f34fe9a98a530b",
+  "date": "2026-06-16T17:54:39-03:00",
+  "expected": "quiet",
+  "title": "Refs #36532 -- Optimized CSP decorator async checking.",
+  "modules": [
+   "django.views.decorators.csp"
+  ],
+  "text": "No comparison was made.\n\n  could not import django: touches the outside world when imported (subprocess.Popen)\n\nThis says nothing about the change.\n\n",
+  "code": 2,
+  "seconds": 3
+ },
+ {
+  "project": "django",
+  "commit": "09f27cc373eb1e6e5e8b286204809a79b61d55c3",
+  "parent": "280256499c5b2d636949f3c8cb52159a8e4c26bb",
+  "date": "2026-04-08T17:30:05-04:00",
+  "expected": "quiet",
+  "title": "Refs #35440 -- Optimized parse_header_parameters() for the simplest case.",
+  "modules": [
+   "django.utils.http"
+  ],
+  "text": "No comparison was made.\n\n  could not import django: touches the outside world when imported (subprocess.Popen)\n\nThis says nothing about the change.\n\n",
+  "code": 2,
+  "seconds": 3
+ },
+ {
+  "project": "editables",
+  "commit": "9245ada50a81875f383e493a074e77416cc3f573",
+  "parent": "c8cf40778c829ec434537c131fc866c262bd6bbd",
+  "date": "2024-06-12T10:52:28+01:00",
+  "expected": "quiet",
+  "title": "Simplify RedirectingFinder.install by removing unnecessary optimisation",
+  "modules": [
+   "editables.redirector"
+  ],
+  "text": "This change edited code, but none of it could be checked.\n\nThe 4 functions we could check did not change, nor run what did.\n\nNot checked: 1\n  editables.redirector.RedirectingFinder.install  edited, but we did not see it run\n\nAlso not checked: 5 functions this change did not edit.\n\nThis is evidence, not proof. Review what was not checked yourself.\n\n",
+  "code": 0,
+  "seconds": 1
+ },
+ {
+  "project": "editables",
+  "commit": "c86b9c8da0b8e14ba870fbc770779cd1a641f1b0",
+  "parent": "38f210e51bfed679e54e579ed0101c034ad81ab4",
+  "date": "2023-07-12T15:57:37+01:00",
+  "expected": "loud",
+  "title": "Fix invalidate_caches type error",
+  "modules": [
+   "editables.redirector"
+  ],
+  "proof": [
+   "tests.test_redirects::test_cache_invalidation"
+  ],
+  "text": "This change edited code, but none of it could be checked.\n\nThe 4 functions we could check did not change, nor run what did.\n\nNot checked: 1\n  editables.redirector.RedirectingFinder.invalidate_caches  edited, but we did not see it run\n\nAlso not checked: 5 functions this change did not edit.\n\nThis is evidence, not proof. Review what was not checked yourself.\n\n",
+  "code": 0,
+  "seconds": 1
+ },
+ {
+  "project": "lightning",
+  "commit": "8baa3ab474b101e7eb682e0e6e3876fc050d7aa9",
+  "parent": "5f9b680f3e504337eff9247f95d5215114e00982",
+  "date": "2026-12-28T13:17:28+05:45",
+  "expected": "loud",
+  "title": "Fix `_CheckpointConnector.__max_ckpt_version_in_folder` matching unrelated files (#22070)",
+  "modules": [
+   "lightning.pytorch.trainer.connectors.checkpoint_connector"
+  ],
+  "proof": [
+   "tests.tests_pytorch.trainer.connectors.test_checkpoint_connector::test_hpc_ckpt_version_ignores_unrelated_files"
+  ],
+  "text": "No comparison was made.\n\n  could not import lightning: touches the outside world when imported (open)\n\nThis says nothing about the change.\n\n",
+  "code": 2,
+  "seconds": 2
+ },
+ {
+  "project": "lightning",
+  "commit": "ce424823f5460338105a1df0bbe1697a00eae0e1",
+  "parent": "238bbaa1559afbc8be2065c9d1ca9cf262f283a1",
+  "date": "2026-11-30T10:41:38Z",
+  "expected": "loud",
+  "title": "fix(trainer): ensure model configure_callbacks ProgressBar overrides default (#21955)",
+  "modules": [
+   "lightning.pytorch.trainer.connectors.callback_connector"
+  ],
+  "proof": [
+   "tests.tests_pytorch.trainer.connectors.test_callback_connector::test_attach_model_callbacks",
+   "tests.tests_pytorch.trainer.connectors.test_callback_connector::test_model_configure_callbacks_rejects_multiple_progress_bars"
+  ],
+  "text": "No comparison was made.\n\n  could not import lightning: touches the outside world when imported (open)\n\nThis says nothing about the change.\n\n",
+  "code": 2,
+  "seconds": 2
+ },
+ {
+  "project": "lightning",
+  "commit": "2f53fbd16b48f19dd929bbdbba095d4504206cf8",
+  "parent": "e41a65766d86c4ffe02ec880264cadb8b8ead596",
+  "date": "2026-11-27T14:02:58Z",
+  "expected": "loud",
+  "title": "Fix FSDP non-finite gradient norm handling (#21929)",
+  "modules": [
+   "lightning.fabric.strategies.fsdp"
+  ],
+  "proof": [
+   "tests.tests_fabric.strategies.test_fsdp::test_grad_clipping_norm_error_if_nonfinite[nan]",
+   "tests.tests_fabric.strategies.test_fsdp::test_grad_clipping_norm_error_if_nonfinite[inf]",
+   "tests.tests_fabric.strategies.test_fsdp::test_grad_clipping_norm_error_if_nonfinite[-inf]"
+  ],
+  "text": "No comparison was made.\n\n  could not import lightning: touches the outside world when imported (open)\n\nThis says nothing about the change.\n\n",
+  "code": 2,
+  "seconds": 2
+ },
+ {
+  "project": "lightning",
+  "commit": "7c0d9df38212fa70cb110d906c8e8a07f576ed19",
+  "parent": "fff262df5dfd7b8cab59260d18e6cdd376ce33c5",
+  "date": "2026-04-13T20:55:58+01:00",
+  "expected": "quiet",
+  "title": "build(deps): bump mypy from 1.19.1 to 1.20.0 in /requirements (#21650)",
+  "modules": [
+   "lightning.fabric.utilities.registry"
+  ],
+  "text": "No comparison was made.\n\n  could not import lightning: touches the outside world when imported (open)\n\nThis says nothing about the change.\n\n",
+  "code": 2,
+  "seconds": 2
+ },
+ {
+  "project": "lightning",
+  "commit": "cce06eceb2d6b3bee7d4e9a5b2faec263cdb42ef",
+  "parent": "d195d2b8bdcfdf7ec5c8195636e5b28702098b1a",
+  "date": "2025-06-11T08:56:20+02:00",
+  "expected": "quiet",
+  "title": "refactor: use __all__ in accelerators/__init__.py (#20889)",
+  "modules": [
+   "lightning.pytorch.accelerators"
+  ],
+  "text": "No comparison was made.\n\n  could not import lightning: touches the outside world when imported (open)\n\nThis says nothing about the change.\n\n",
+  "code": 2,
+  "seconds": 2
+ },
+ {
+  "project": "lightning",
+  "commit": "6da480d5e3304b91ac188b849ee06e369e878460",
+  "parent": "749dc90f1b19aa0c2cefcaf8fa798c22304d6618",
+  "date": "2025-04-28T14:33:12+02:00",
+  "expected": "quiet",
+  "title": "build(deps): bump mypy from 1.11.0 to 1.15.0 in /requirements (#20759)",
+  "modules": [
+   "lightning.fabric.fabric"
+  ],
+  "text": "No comparison was made.\n\n  could not import lightning: touches the outside world when imported (open)\n\nThis says nothing about the change.\n\n",
+  "code": 2,
+  "seconds": 2
+ },
+ {
+  "project": "fakeredis",
+  "commit": "03183a1e98eac2c7be9dbcb91a660a6677b6683b",
+  "parent": "61e8b3358bdba2e599bd7436b29bbcb3fdc75e1d",
+  "date": "2026-12-28T14:15:53Z",
+  "expected": "quiet",
+  "title": "refactor(transactions): move the check of EXEC conditions to a helper",
+  "modules": [
+   "fakeredis.commands_mixins.transactions_mixin"
+  ],
+  "text": "This change edited code, but none of it could be checked.\n\nThe 28 functions we could check did not change, nor run what did.\n\nNot checked: 3\n  fakeredis.commands_mixins.scripting_mixin                                     ModuleNotFoundError: No module named 'lupa'\n  fakeredis.commands_mixins.transactions_mixin.TransactionsCommandsMixin.exec_  edited, but we did not see it run\n  fakeredis.commands_mixins.transactions_mixin._exec_conditions_error           edited, but we did not see it run\n\nAlso not checked: 164 functions this change did not edit.\n\nThis is evidence, not proof. Review what was not checked yourself.\n\n",
+  "code": 0,
+  "seconds": 13
+ },
+ {
+  "project": "fakeredis",
+  "commit": "31206753ac3559c8284ecb0cf53e8e103c6b3438",
+  "parent": "3233cbed6e39358fcb4cf3bf2150d0c1c69740b7",
+  "date": "2026-10-29T10:53:59-04:00",
+  "expected": "quiet",
+  "title": "refactor: move cleanup logic to mixin classes",
+  "modules": [
+   "fakeredis._socket._base",
+   "fakeredis.commands_mixins._mixin_base",
+   "fakeredis.commands_mixins.transactions_mixin"
+  ],
+  "text": "This change edited code, but none of it could be checked.\n\nThe 22 functions we could check did not change, nor run what did.\n\nNot checked: 5\n  fakeredis.commands_mixins.scripting_mixin                                        ModuleNotFoundError: No module named 'lupa'\n  fakeredis._socket._base.BaseFakeSocket._cleanup                                  edited, but we did not see it run\n  fakeredis._socket._base.BaseFakeSocket                                           edited, but we did not see it run\n  fakeredis.commands_mixins._mixin_base.CommandsMixinBase._cleanup                 edited, but we did not see it run\n  fakeredis.commands_mixins.transactions_mixin.TransactionsCommandsMixin._cleanup  edited, but we did not see it run\n\nAlso not checked: 163 functions this change did not edit.\n\nThis is evidence, not proof. Review what was not checked yourself.\n\n",
+  "code": 0,
+  "seconds": 14
+ },
+ {
+  "project": "fakeredis",
+  "commit": "f7e6211ae19067a8dc04747a80cc7f7f6b1f8230",
+  "parent": "656f7209f202efe7fcafced4e13ac220753509d6",
+  "date": "2026-10-16T11:32:11-04:00",
+  "expected": "quiet",
+  "title": "refactor:move packages",
+  "modules": [
+   "fakeredis.commands_mixins"
+  ],
+  "text": "No differences found in the 22 functions we could check (0 edited).\n\nNot checked: 1\n  fakeredis.commands_mixins.scripting_mixin  ModuleNotFoundError: No module named 'lupa'\n\nAlso not checked: 163 functions this change did not edit.\n\nThis is evidence, not proof. Review what was not checked yourself.\n\n",
+  "code": 0,
+  "seconds": 6
+ },
+ {
+  "project": "pytest-check",
+  "commit": "3c887e3bdc6184eefd9649a27eb8dedfeb67f1db",
+  "parent": "ca579e7c22b3d970212dee40134647fb4f746d65",
+  "date": "2026-10-14T07:57:06-07:00",
+  "expected": "loud",
+  "title": "2nd attempt to fix #210",
+  "modules": [
+   "pytest_check.plugin"
+  ],
+  "proof": [
+   "tests.test_isolated_asyncio::test_isolated_asyncio_in_subprocess"
+  ],
+  "text": "This change edited code, but none of it could be checked.\n\nThe 22 functions we could check did not change, nor run what did.\n\nNot checked: 1\n  pytest_check.plugin.pytest_configure  config wants _pytest.config.Config\n\nAlso not checked: 19 functions this change did not edit.\n\nThis is evidence, not proof. Review what was not checked yourself.\n\nA dependency file changed too, but both versions ran with the same packages (see --before-python).\n",
+  "code": 0,
+  "seconds": 22
+ },
+ {
+  "project": "pytest-check",
+  "commit": "3d41e080a6702d83ea818fe1e40627959d5bdc8d",
+  "parent": "4fbeec2549403ca77dfd57fcc4b633092316dc1e",
+  "date": "2026-10-05T10:18:17-07:00",
+  "expected": "loud",
+  "title": "Fix for #203",
+  "modules": [
+   "pytest_check.check_log"
+  ],
+  "proof": [
+   "tests.test_logging::test_logging_to_a_file_example"
+  ],
+  "text": "No differences found in the 21 functions we could check (1 edited).\n\n  pytest_check.check_log.clear_failures  same answer on all 1 inputs\n\nNot checked: 20 functions this change did not edit.\n\nThis is evidence, not proof.\n\n",
+  "code": 0,
+  "seconds": 23
+ },
+ {
+  "project": "pytest-check",
+  "commit": "058619dc82c08361152440496acd41c005c4a9c9",
+  "parent": "badf3684b0fb0e5741fa61a62c536c49b9e37064",
+  "date": "2023-06-06T14:46:31-07:00",
+  "expected": "quiet",
+  "title": "Dev refactoring",
+  "modules": [
+   "pytest_check"
+  ],
+  "text": "This change edited code, but none of it could be checked.\n\nThe 6 functions we could check did not change, nor run what did.\n\nNot checked: 1\n  pytest_check.__version__  edited, but we did not see it run\n\nAlso not checked: 28 functions this change did not edit.\n\nThis is evidence, not proof. Review what was not checked yourself.\n\nA dependency file changed too, but both versions ran with the same packages (see --before-python).\n",
+  "code": 0,
+  "seconds": 15
+ },
+ {
+  "project": "overrides",
+  "commit": "86e1832d69b867e5778de7258d10fa9f2084b7b6",
+  "parent": "b20c73b7ede5b9b6e6a49ee9d35eb131f09e7514",
+  "date": "2022-10-12T23:12:53+03:00",
+  "expected": "quiet",
+  "title": "cleanup",
+  "modules": [
+   "overrides.overrides"
+  ],
+  "text": "This change edited code, but none of it could be checked.\n\nThe 3 functions we could check did not change, nor run what did.\n\nNot checked: 1\n  overrides.overrides._get_base_class_names  edited, but we did not see it run\n\nAlso not checked: 15 functions this change did not edit.\n\nThis is evidence, not proof. Review what was not checked yourself.\n\nA dependency file changed too, but both versions ran with the same packages (see --before-python).\n",
+  "code": 0,
+  "seconds": 1
+ },
+ {
+  "project": "overrides",
+  "commit": "56c706d39130a26f543b0dfa1bf56e04a9c3cc30",
+  "parent": "26107eebf0889e30fbf681dff66aa87456805de3",
+  "date": "2022-10-12T21:51:38+03:00",
+  "expected": "quiet",
+  "title": "refactoring",
+  "modules": [
+   "overrides.overrides"
+  ],
+  "text": "No differences found in the 4 functions we could check (1 edited).\n\n  overrides.overrides.op_stream  same answer on all 5000 inputs (on 1033 both raise an error)\n\nNot checked: 1\n  overrides.overrides._get_base_class_names  edited, but we did not see it run\n\nAlso not checked: 15 functions this change did not edit.\n\nThis is evidence, not proof. Review what was not checked yourself.\n\n",
+  "code": 0,
+  "seconds": 2
+ },
+ {
+  "project": "pydata-google-auth",
+  "commit": "58554a1133b8ef198b426c582fa6abcb7d52dc21",
+  "parent": "6086fa145a53dda07d6371f491cb47c382dcc706",
+  "date": "2026-12-18T11:01:57-08:00",
+  "expected": "loud",
+  "title": "fix(auth): enforce Google token_uri and handle malformed credential JSON (#114)",
+  "modules": [
+   "pydata_google_auth.auth",
+   "pydata_google_auth.cache"
+  ],
+  "proof": [
+   "tests.unit.test_auth::test_load_user_credentials_raises_for_malformed_json[non_dict_list]",
+   "tests.unit.test_auth::test_load_service_account_credentials_raises_for_malformed_json[missing_fields]",
+   "tests.unit.test_auth::test_load_service_account_credentials_raises_for_malformed_json[non_dict_list]",
+   "tests.unit.test_cache::test__load_user_credentials_from_info_overrides_token_uri",
+   "tests.unit.test_cache::test__load_user_credentials_from_info_returns_none_for_invalid_json[list]",
+   "tests.unit.test_cache::test__load_user_credentials_from_info_returns_none_for_invalid_json[string]",
+   "tests.unit.test_cache::test__load_user_credentials_from_info_returns_none_for_invalid_json[null]",
+   "tests.unit.test_cache::test__load_service_account_credentials_from_info_returns_none_for_invalid_json[missing_fields]",
+   "tests.unit.test_cache::test__load_service_account_credentials_from_info_returns_none_for_invalid_json[non_dict_list]"
+  ],
+  "text": "This change edited code, but none of it could be checked.\n\nThe 1 function we could check did not change, nor run what did.\n\nNot checked: 5\n  pydata_google_auth.auth.GOOGLE_TOKEN_URI                              edited, but we did not see it run\n  pydata_google_auth.cache._load_user_credentials_from_info             edited, but we did not see it run\n  pydata_google_auth.cache._load_service_account_credentials_from_info  edited, but we did not see it run\n  pydata_google_auth.cache._GOOGLE_TOKEN_URI                            edited, but we did not see it run\n  pydata_google_auth.cache._is_credentials_dict                         edited, but we did not see it run\n\nAlso not checked: 14 functions this change did not edit.\n\nThis is evidence, not proof. Review what was not checked yourself.\n\n",
+  "code": 0,
+  "seconds": 3
+ },
+ {
+  "project": "pydata-google-auth",
+  "commit": "b2a7ed3bd98b53069a28579cc9aa8e611ced03f0",
+  "parent": "f04393b76c7788c20697e12ee775d88d5a9c5ddf",
+  "date": "2026-12-10T15:48:39-06:00",
+  "expected": "loud",
+  "title": "fix: redirect the browser to auth.bigquery.dev when local webserver is disabled. (#111)",
+  "modules": [
+   "pydata_google_auth.auth"
+  ],
+  "proof": [
+   "tests.unit.test_auth::test_get_user_credentials_without_local_webserver_uses_auth_bigquery_dev_redirect"
+  ],
+  "text": "This change edited code, but none of it could be checked.\n\nThe 1 function we could check did not change, nor run what did.\n\nNot checked: 1\n  pydata_google_auth.auth.WEBAPP_REDIRECT_URI  edited, but we did not see it run\n\nAlso not checked: 14 functions this change did not edit.\n\nThis is evidence, not proof. Review what was not checked yourself.\n\nA dependency file changed too, but both versions ran with the same packages (see --before-python).\n",
+  "code": 0,
+  "seconds": 3
+ },
+ {
+  "project": "pydata-google-auth",
+  "commit": "f04393b76c7788c20697e12ee775d88d5a9c5ddf",
+  "parent": "60280e0e961cf1cc918d2b3589948a937171279a",
+  "date": "2026-12-09T11:15:00-08:00",
+  "expected": "loud",
+  "title": "fix: guard Colab auth on client_id and validate cached credentials (#104)",
+  "modules": [
+   "pydata_google_auth.auth"
+  ],
+  "proof": [
+   "tests.unit.test_auth::test_get_user_credentials_skips_colab_when_client_credentials_provided",
+   "tests.unit.test_auth::test_get_user_credentials_raises_when_only_one_client_credential_provided[client_id_only]",
+   "tests.unit.test_auth::test_get_user_credentials_raises_when_only_one_client_credential_provided[client_secret_only]",
+   "tests.unit.test_auth::test_get_user_credentials_reauthenticates_on_cached_credentials_mismatch[narrow_cached_broad_requested]",
+   "tests.unit.test_auth::test_get_user_credentials_reauthenticates_on_cached_credentials_mismatch[cloud_platform_cached_narrow_requested]",
+   "tests.unit.test_auth::test_get_user_credentials_reauthenticates_on_cached_credentials_mismatch[cached_missing_scopes]",
+   "tests.unit.test_auth::test_get_user_credentials_reauthenticates_on_cached_credentials_mismatch[default_cached_custom_client_requested]",
+   "tests.unit.test_auth::test_get_user_credentials_reauthenticates_on_cached_credentials_mismatch[custom_cached_default_client_requested]",
+   "tests.unit.test_auth::test_get_user_credentials_reauthenticates_on_cached_credentials_mismatch[different_custom_client_id]"
+  ],
+  "text": "This change edited code, but none of it could be checked.\n\nThe 1 function we could check did not change, nor run what did.\n\nNot checked: 2\n  pydata_google_auth.get_user_credentials       touches the outside world (socket.__new__)\n  pydata_google_auth.auth.get_user_credentials  edited, but we did not see it run\n\nAlso not checked: 13 functions this change did not edit.\n\nThis is evidence, not proof. Review what was not checked yourself.\n\n",
+  "code": 0,
+  "seconds": 3
+ },
+ {
+  "project": "txaio",
+  "commit": "10b46d7a4aaee17c82f2e0fd5dd7bda880b801cb",
+  "parent": "9fbd4787b2f2122a7933a3bab003dfd13a9aa779",
+  "date": "2026-06-18T10:27:28+02:00",
+  "expected": "loud",
+  "title": "Fix 89 (#220)",
+  "modules": [
+   "txaio.aio"
+  ],
+  "proof": [
+   "tests.test_logging::test_warn[asyncio]"
+  ],
+  "text": "This change edited code, but none of it could be checked.\n\nThe 5 functions we could check did not change, nor run what did.\n\nNot checked: 3\n  txaio.tx            ModuleNotFoundError: No module named 'twisted'\n  txaio.with_twisted  RuntimeError: Explicitly using 'asyncio' already\n  txaio.aio._log      edited, but we did not see it run\n\nAlso not checked: 13 functions this change did not edit.\n\nThis is evidence, not proof. Review what was not checked yourself.\n\n",
+  "code": 0,
+  "seconds": 2
+ },
+ {
+  "project": "txaio",
+  "commit": "9d1cb8a83964cb52643df4a105dc368c9c4f09ea",
+  "parent": "e7d0c298ee1dad2e7a6be675d1ad913f538879ee",
+  "date": "2025-12-09T04:10:12+01:00",
+  "expected": "quiet",
+  "title": "Modernization phase 1.4 (#210)",
+  "modules": [
+   "txaio._version"
+  ],
+  "text": "This change edited code, but none of it could be checked.\n\nThe 5 functions we could check did not change, nor run what did.\n\nNot checked: 3\n  txaio.tx                    ModuleNotFoundError: No module named 'twisted'\n  txaio.with_twisted          RuntimeError: Explicitly using 'asyncio' already\n  txaio._version.__version__  edited, but we did not see it run\n\nAlso not checked: 13 functions this change did not edit.\n\nThis is evidence, not proof. Review what was not checked yourself.\n\nA dependency file changed too, but both versions ran with the same packages (see --before-python).\n",
+  "code": 0,
+  "seconds": 1
+ },
+ {
+  "project": "python-snappy",
+  "commit": "ff09d429fca0e34a6450c8c789f26e1c3386405a",
+  "parent": "e1c7c124707de45a881385d5033d89433ad618d1",
+  "date": "2026-10-13T09:34:08-04:00",
+  "expected": "loud",
+  "title": "Fix decompression CLI format detection",
+  "modules": [
+   "snappy.__main__"
+  ],
+  "proof": [
+   "test_formats.TestDecompressFunction::test_cli_decompress"
+  ],
+  "text": "No differences found in the 7 functions we could check (0 edited).\n\nNot checked: 15 functions this change did not edit.\n\nThis is evidence, not proof.\n\n",
+  "code": 0,
+  "seconds": 2
+ },
+ {
+  "project": "parver",
+  "commit": "246903d170826a4c3a2447bc5920924bf1128831",
+  "parent": "d9b1220e9ef267459f0a379a1c027f6f614bee42",
+  "date": "2026-07-30T12:41:49+01:00",
+  "expected": "loud",
+  "title": "Fix ReleaseInt.__repr__ for numbers with 15 or more digits",
+  "modules": [
+   "parver._release_int"
+  ],
+  "proof": [
+   "tests.test_release_int::test_intwidth[999999999999999-15]",
+   "tests.test_release_int::test_release_int_construction[0999999999999999-0999999999999999-ReleaseInt('0999999999999999')]"
+  ],
+  "text": "No differences found in the 1 function we could check (0 edited).\n\nThis is evidence, not proof.\n\n",
+  "code": 0,
+  "seconds": 1
+ },
+ {
+  "project": "typing-inspection",
+  "commit": "5801fb00113cab543f277c7dd4a8d6eccbf7731c",
+  "parent": "b59baaf1a52f426b3db62f8b1ebe872c313c4074",
+  "date": "2026-12-11T22:42:08+01:00",
+  "expected": "quiet",
+  "title": "Use `match` statement in `AnnotationSource.allowed_qualifiers` (#75)",
+  "modules": [
+   "typing_inspection.introspection"
+  ],
+  "text": "This change edited code, but none of it could be checked.\n\nNot checked: 1\n  typing_inspection.introspection.AnnotationSource.allowed_qualifiers  edited, but we did not see it run\n\nAlso not checked: 34 functions this change did not edit.\n\n",
+  "code": 0,
+  "seconds": 3
+ },
+ {
+  "project": "typing-inspection",
+  "commit": "5f86b149b02518566ec7ec17c1749059c6906b60",
+  "parent": "b7378550328f395eac9e9d8b30f5e64469543028",
+  "date": "2025-05-21T20:37:35+02:00",
+  "expected": "quiet",
+  "title": "Use `list` as a type hint for `InspectedAnnotation.metadata` (#43)",
+  "modules": [
+   "typing_inspection.introspection"
+  ],
+  "text": "This change edited code, but none of it could be checked.\n\nNot checked: 1\n  typing_inspection.introspection.InspectedAnnotation  edited, but we did not see it run\n\nAlso not checked: 33 functions this change did not edit.\n\n",
+  "code": 0,
+  "seconds": 4
+ },
+ {
+  "project": "yamllint",
+  "commit": "1a6542c58a548ddf92e79b84f31f07167437c679",
+  "parent": "2d10aaa9dc10dbb63cea00383b7f19e2b278992e",
+  "date": "2025-05-04T10:10:47+02:00",
+  "expected": "loud",
+  "title": "quoted-strings: Fix only-when-needed on multiline with backslash",
+  "modules": [
+   "yamllint.rules.quoted_strings"
+  ],
+  "proof": [
+   "tests.rules.test_quoted_strings.QuotedValuesTestCase::test_only_when_needed",
+   "tests.rules.test_quoted_strings.QuotedKeysTestCase::test_only_when_needed"
+  ],
+  "text": "2 functions give different answers. Is this intended?\n\nDifferent answers:\n\nyamllint.config.YamlLintConfig.enabled_rules: a different answer on 79 of 400 inputs\n\n                                                       before                                                        after\n  YamlLintConfig('extends: default').enabled_rules(0)  [<module 'yamllint.rules.anchors' from '/tmp/almost-a303x...  [<module 'yamllint.rules.anchors' from '/home/user/.cac...\n\nyamllint.rules.get: a different answer on 6 of 100 inputs\n\n                 before                                                        after\n  get('truthy')  <module 'yamllint.rules.truthy' from '/tmp/almost-a303xvr...  <module 'yamllint.rules.truthy' from '/home/user/.cache...\n\nNot checked: 3\n  yamllint.rules.quoted_strings.check                                       needs 6 arguments\n  yamllint.rules.quoted_strings._quotes_are_needed                          edited, but we did not see it run\n  yamllint.rules.quoted_strings._has_backslash_on_at_least_one_line_ending  edited, but we did not see it run\n\nAlso not checked: 47 functions this change did not edit.\n\nThis is evidence, not proof. Review what was not checked yourself.\n\n",
+  "code": 0,
+  "seconds": 40
+ },
+ {
+  "project": "yamllint",
+  "commit": "fb7fc98f88be3054f96838a54473796c2534cc25",
+  "parent": "0695155bc4ba0e9f0d512a7a4ec15abba491872c",
+  "date": "2025-03-07T10:30:26+01:00",
+  "expected": "loud",
+  "title": "quoted-strings: Fix crash with only-when-needed and escaped special characters",
+  "modules": [
+   "yamllint.rules.quoted_strings"
+  ],
+  "proof": [
+   "tests.rules.test_quoted_strings.QuotedValuesTestCase::test_only_when_needed_special_characters"
+  ],
+  "text": "2 functions give different answers. Is this intended?\n\nDifferent answers:\n\nyamllint.config.YamlLintConfig.enabled_rules: a different answer on 81 of 400 inputs\n\n                                                         before                                                        after\n  YamlLintConfig(b'extends: default').enabled_rules({})  [<module 'yamllint.rules.anchors' from '/tmp/almost-lzs04...  [<module 'yamllint.rules.anchors' from '/home/user/.cac...\n\nyamllint.rules.get: a different answer on 7 of 100 inputs\n\n                 before                                                        after\n  get('truthy')  <module 'yamllint.rules.truthy' from '/tmp/almost-lzs04_x...  <module 'yamllint.rules.truthy' from '/home/user/.cache...\n\nNot checked: 2\n  yamllint.rules.quoted_strings.check               needs 6 arguments\n  yamllint.rules.quoted_strings._quotes_are_needed  edited, but we did not see it run\n\nAlso not checked: 46 functions this change did not edit.\n\nThis is evidence, not proof. Review what was not checked yourself.\n\n",
+  "code": 0,
+  "seconds": 39
+ },
+ {
+  "project": "yamllint",
+  "commit": "0dcf5f4175ee18a230a6b17347095e1fe7e6d30c",
+  "parent": "ca7f8b972cbbc6058e8d532e82a05d34a9897cd7",
+  "date": "2023-11-22T22:04:25+01:00",
+  "expected": "loud",
+  "title": "quoted-strings: Fix only-when-needed in flow maps and sequences",
+  "modules": [
+   "yamllint.rules.quoted_strings"
+  ],
+  "proof": [
+   "tests.rules.test_quoted_strings.QuotedTestCase::test_only_when_needed"
+  ],
+  "text": "2 functions give different answers. Is this intended?\n\nDifferent answers:\n\nyamllint.config.YamlLintConfig.enabled_rules: a different answer on 85 of 400 inputs\n\n                                                         before                                                        after\n  YamlLintConfig(b'extends: default').enabled_rules({})  [<module 'yamllint.rules.anchors' from '/tmp/almost-r3s7e...  [<module 'yamllint.rules.anchors' from '/home/user/.cac...\n\nyamllint.rules.get: a different answer on 3 of 100 inputs\n\n                   before                                                        after\n  get('brackets')  <module 'yamllint.rules.brackets' from '/tmp/almost-r3s7e...  <module 'yamllint.rules.brackets' from '/home/user/.cac...\n\nNot checked: 2\n  yamllint.rules.quoted_strings.check               needs 6 arguments\n  yamllint.rules.quoted_strings._quotes_are_needed  edited, but we did not see it run\n\nAlso not checked: 45 functions this change did not edit.\n\nThis is evidence, not proof. Review what was not checked yourself.\n\n",
+  "code": 0,
+  "seconds": 39
+ },
+ {
+  "project": "stamina",
+  "commit": "2575599dd31247127f83a2a73245e7a0c4070ab4",
+  "parent": "ee964eb09ed80f70ed397db7097b4cfe13561f86",
+  "date": "2026-10-10T05:37:49Z",
+  "expected": "loud",
+  "title": "Fix retry hook context manager leak (#157)",
+  "modules": [
+   "stamina._core"
+  ],
+  "proof": [
+   "tests.test_instrumentation.TestSetOnRetryHooks::test_context_manager_hooks_exited_once",
+   "tests.test_instrumentation.TestSetOnRetryHooks::test_context_manager_hooks_exited_once_async[asyncio]"
+  ],
+  "text": "This change edited code, but none of it could be checked.\n\nThe 3 functions we could check did not change, nor run what did.\n\nNot checked: 7\n  stamina._core._RetryContextIterator.from_params  edited, but we did not see it run\n  stamina._core._RetryContextIterator._exit_cms    edited, but we did not see it run\n  stamina._core._RetryContextIterator.__iter__     edited, but we did not see it run\n  stamina._core._RetryContextIterator.__aiter__    edited, but we did not see it run\n  stamina._core._RetryContextIterator              edited, but we did not see it run\n  stamina._core._make_before_sleep                 edited, but we did not see it run\n  stamina._core._make_hook_callbacks               edited, but we did not see it run\n\nAlso not checked: 6 functions this change did not edit.\n\nThis is evidence, not proof. Review what was not checked yourself.\n\n",
+  "code": 0,
+  "seconds": 1
+ },
+ {
+  "project": "stamina",
+  "commit": "b09d541fdff686970c166faac27f388b841aeca2",
+  "parent": "c5c6e848540d64e3e679c78ecf455ffcd9489f76",
+  "date": "2026-04-13T19:23:44+02:00",
+  "expected": "loud",
+  "title": "Fix OverflowError in _compute_backoff for high attempt numbers (#137)",
+  "modules": [
+   "stamina._core"
+  ],
+  "proof": [
+   "tests.test_sync::test_backoff_no_overflow_on_high_attempt_numbers"
+  ],
+  "text": "This change edited code, but none of it could be checked.\n\nThe 3 functions we could check did not change, nor run what did.\n\nNot checked: 1\n  stamina._core._compute_backoff  edited, but we did not see it run\n\nAlso not checked: 6 functions this change did not edit.\n\nThis is evidence, not proof. Review what was not checked yourself.\n\n",
+  "code": 0,
+  "seconds": 1
+ },
+ {
+  "project": "stamina",
+  "commit": "10012a65209a02da7e516c2f3a2a95a80d75ac3f",
+  "parent": "e304662a8f573d578058989d5b68394ec9b72c0c",
+  "date": "2025-11-09T18:50:46+01:00",
+  "expected": "loud",
+  "title": "Fix off-by-1 error in Attempt.next_wait",
+  "modules": [
+   "stamina._core"
+  ],
+  "proof": [
+   "tests.test_sync::test_attempt_next_wait"
+  ],
+  "text": "This change edited code, but none of it could be checked.\n\nThe 3 functions we could check did not change, nor run what did.\n\nNot checked: 1\n  stamina._core.Attempt.next_wait  edited, but we did not see it run\n\nAlso not checked: 6 functions this change did not edit.\n\nThis is evidence, not proof. Review what was not checked yourself.\n\n",
+  "code": 0,
+  "seconds": 1
+ }
+]
