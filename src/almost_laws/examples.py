@@ -40,9 +40,18 @@ def gather(places: Iterable[str | Path]) -> dict[str, list]:
                             given[name][value] = None
             except (OSError, SyntaxError, ValueError, RecursionError):
                 continue
-    # Values that really are its arguments, if there are enough of them. The others are often no use.
-    best = {name: given[name] if len(given.get(name, ())) >= PLENTY else {**given.get(name, {}), **near[name]} for name in near}
-    return {name: [value for _, value in list(values)[:MOST]] for name, values in best.items() if values}
+    return {name: values for name in near if (values := _mix(list(given.get(name, ())), list(near[name])))}
+
+
+def _mix(given: list, near: list) -> list:
+    """Values that really are its arguments, if there are enough of them, and as many others from nearby.
+
+    The others are often no use, but a test may build its argument from them.
+    """
+    others = [value for value in near if value not in set(given)]
+    room = min(len(given), MOST // 2) if len(given) >= PLENTY else MOST
+    others = others[:: len(others) // room + 1]
+    return [value for _, value in given[: MOST - len(others)] + others]
 
 
 def _given(piece: ast.AST, tables: dict[str, ast.AST]) -> Iterator[tuple[str, tuple]]:
