@@ -31,7 +31,7 @@ class Shape:
 
     def inputs(self, signature: tuple[str, ...]) -> tuple[str, ...] | None:
         """The kinds `check` wants for a function with this signature, or None if the shape does not apply."""
-        if len(signature) != self.arity or (self.kinds and signature[0] not in self.kinds):
+        if len(signature) != self.arity or "=" in signature[0] or (self.kinds and signature[0] not in self.kinds):
             return None
         if self.mixed:
             return signature
@@ -195,17 +195,24 @@ def _same_answer(f, g, x):
 
 
 SEQUENCES = ("list[int]", "list[float]", "list[str]")
+ORDERED = ("int", "float", "date", "datetime", "timedelta", "Decimal")
 MUTABLE = (*SEQUENCES, "dict[str, int]", "dict[int, int]")
 
 SHAPES = [
     Shape("never crashes", "f(x) never crashes", _never_crashes),
     Shape("idempotent", "f(f(x)) == f(x)", _idempotent),
     Shape("involution", "f(f(x)) == x", _involution),
-    Shape("order-blind", "f(x) == f(reversed x)", _order_blind, kinds=SEQUENCES),
+    Shape("order-blind", "f(x) == f(reversed x)", _order_blind, kinds=(*SEQUENCES, "tuple[int, ...]", "tuple[str, ...]")),
     Shape("case-blind", "f(x.upper()) == f(x.lower())", _case_blind, kinds=("str",)),
     Shape("space-blind", "f(' ' + x + ' ') == f(x)", _space_blind, kinds=("str",)),
     Shape("keeps length", "len(f(x)) == len(x)", _keeps_length, kinds=("str", "bytes", *MUTABLE)),
-    Shape("monotone", "a < b means f(a) <= f(b)", _monotone, takes=2, kinds=("int", "float", "date")),
+    Shape(
+        "monotone",
+        "a < b means f(a) <= f(b)",
+        _monotone,
+        takes=2,
+        kinds=ORDERED,
+    ),
     Shape("leaves input alone", "f(x) does not modify x", _leaves_input_alone, kinds=MUTABLE),
     Shape("commutative", "f(a, b) == f(b, a)", _commutative, takes=2, arity=2),
     Shape("associative", "f(f(a, b), c) == f(a, f(b, c))", _associative, takes=3, arity=2),

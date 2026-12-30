@@ -24,6 +24,8 @@ from collections.abc import Callable, Iterator
 from datetime import date
 from typing import Any
 
+from almost_laws.values import With
+
 FORBIDDEN = {
     "os.chdir", "os.chflags", "os.chmod", "os.chown", "os.exec", "os.fork", "os.forkpty", "os.kill", "os.killpg",
     "os.link", "os.lockf", "os.mkdir", "os.mkfifo", "os.mknod", "os.posix_spawn", "os.putenv", "os.remove", "os.removexattr",
@@ -66,6 +68,10 @@ _doing: str | None = None  # "importing", "calling", or None when only our own c
 _touched: str | None = None
 _thread_here = threading.local()
 trace: list[tuple[Callable, tuple, Any]] | None = None  # when a list, `call` notes what it asked and what came back
+
+
+def was_slow(function: Callable) -> bool:
+    return function in _strikes
 
 
 def _hook(event: str, args: tuple) -> None:
@@ -169,7 +175,11 @@ def _call(function: Callable, args: tuple) -> Any:
     signal.setitimer(signal.ITIMER_REAL, SECONDS)
     _doing = "calling"
     try:
-        result = function(*args)
+        if args and type(args[-1]) is With:
+            named = {arg.name: arg.value for arg in args if type(arg) is With}
+            result = function(*(arg for arg in args if type(arg) is not With), **named)
+        else:
+            result = function(*args)
     except Slow:
         _strikes[function] = _strikes.get(function, 0) + 1
         if _strikes[function] >= MAX_STRIKES:

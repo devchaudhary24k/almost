@@ -1,8 +1,10 @@
 import json
 import sys
+import time
 
 import pytest
 
+from almost_laws.answers import show
 from almost_laws.diff import Side, compare
 from almost_laws.screen import render
 from almost_laws.survey import SurveyError, survey
@@ -178,7 +180,7 @@ def test_a_partner_that_got_slow_makes_a_law_quiet(changed):
 
 
 def test_nothing_to_check_never_looks_like_success(changed):
-    result = changed("def f(a, b, c): return a\n", "def f(a, b, c): return b\n")
+    result = changed("def f(a, b, c, d): return a\n", "def f(a, b, c, d): return b\n")
     assert result["verdict"] == "unchecked"
     text = render(result)
     assert text.startswith("Could not check this change.")
@@ -284,7 +286,47 @@ def test_a_law_about_two_kinds_of_argument(changed):
 
 
 def test_the_reason_a_function_was_not_checked_is_given(changed):
-    text = "from decimal import Decimal\ndef price(x: Decimal): return {}\n"
+    text = "from pathlib import Path\ndef price(x: Path): return {}\n"
     result = changed(text.format("x"), text.format("-x"))
-    assert result["functions"]["cart.price"]["reason"] == "x wants decimal.Decimal"
-    assert "x wants decimal.Decimal" in render(result)
+    assert result["functions"]["cart.price"]["reason"] == "x wants pathlib.Path"
+    assert "x wants pathlib.Path" in render(result)
+
+
+def test_a_change_behind_an_optional_argument_is_reported(changed):
+    before = "def cut(text: str, size: int = 3) -> str:\n    return text[:size]\n"
+    result = changed(before, before.replace("return text[:size]", "return text[:size] if size == 3 else text"))
+    example = result["functions"]["cart.cut"]["example"]
+    assert "size=" in example["call"] and example["before"] != example["after"]
+
+
+def test_huge_and_just_below_round_numbers_are_tried(changed):
+    before = "def show(value: float) -> str:\n    return f'{value:.1f}'\n"
+    after = before.replace("return", "if value > 1e20: return 'big'\n    return")
+    assert changed(before, after)["verdict"] == "changed"
+    after = before.replace("return", "if 2.99 < abs(value) % 10 < 3: return 'carry'\n    return")
+    assert changed(before, after)["verdict"] == "changed"
+
+
+def test_an_optional_argument_that_breaks_a_function_does_not_hide_it(changed):
+    before = "import os\ndef size(n: int, digits: int = 0) -> int:\n    if digits: os._exit(1)\n    return n\n"
+    assert changed(before, before.replace("return n", "return n + 1"))["functions"]["cart.size"]["outcome"] == "changed"
+
+
+def test_an_optional_argument_that_starts_working_is_reported_and_a_new_one_is_not(changed):
+    before = "def cut(text: str, strict: bool = False) -> str:\n    if strict: raise KeyError\n    return text\n"
+    assert "strict=True" in changed(before, before.replace("raise KeyError", "pass"))["functions"]["cart.cut"]["example"]["call"]
+    assert changed(before, before.replace("= False)", "= False, loud: bool = False)"))["verdict"] == "same"
+
+
+def test_a_function_that_was_slow_already_is_not_lost(changed):
+    before = "import time\ndef wait(x: int) -> int:\n    if x % 400 == 7: time.sleep(9)\n    return x\n"
+    result = changed(before, before.replace("% 400", "% 3"))["functions"]["cart.wait"]
+    assert (result["outcome"], result["reason"]) == ("unchecked", "too slow")
+    healthy = before.replace("x % 400 == 7", "False")
+    assert changed(healthy, before.replace("% 400 == 7", "% 3 == 1"))["functions"]["cart.wait"]["outcome"] == "lost"
+
+
+def test_a_very_long_number_is_quickly_read():
+    started = time.monotonic()
+    assert show("1" * 100_000).startswith("'111")
+    assert time.monotonic() - started < 1

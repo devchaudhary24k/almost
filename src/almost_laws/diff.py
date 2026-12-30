@@ -223,9 +223,21 @@ class _Comparison:
                 reason = reason or reply["reason"]
             if name not in self.dropped:
                 accepted[name] = found
+                if found and (extra := self.options(name, found[0])):
+                    found.append([*found[0], *extra])
                 if not found:
                     self.functions[name]["reason"] = reason or "we could not find inputs that tell us anything"
         return accepted
+
+    def options(self, name: str, kinds: list[str]) -> list[str]:
+        """Optional arguments that both versions have, and at least one copes with."""
+        replies = self.ask_both("options", [name], kinds=kinds, examples=self.examples_for(name))
+        if replies[0] is None:
+            self.dropped.pop(name, None)  # it never coped, so this costs us the arguments and not the function
+        if None in replies:
+            return []
+        either = dict.fromkeys(option for reply in replies for option in reply["options"])
+        return [o for o in either if all(o.partition("=")[0] in reply["has"] for reply in replies)]
 
     def examples_for(self, name: str) -> list:
         parts = name.split(".")
@@ -238,12 +250,16 @@ class _Comparison:
 
     def compare_answers(self, name: str, accepted: list) -> None:
         about, differ = self.functions[name], []
-        for kinds in accepted:
+        for kinds in accepted[:]:
             request = {
                 "kinds": kinds, "tries": self.tries, "seed": self.seed,
                 "constants": self.constants[name], "examples": self.examples_for(name),
             }  # fmt: skip
             replies = self.ask_both("answers", [name], **request)
+            if replies[0] is None and any("=" in kind for kind in kinds):
+                self.dropped.pop(name, None)  # an optional argument it never coped with costs us that argument, not the function
+                accepted.remove(kinds)
+                continue
             if None in replies:
                 return
             changed = []
@@ -350,7 +366,9 @@ class _Comparison:
         """Decide what happened to each function, then to the whole module."""
         for name in shared:
             about, trouble = self.functions[name], self.dropped.get(name)
-            if trouble and "before" not in trouble:
+            if trouble and trouble.get("after") in ("too slow", "got stuck", "runs out of memory") and name in self.old.slow:
+                about |= {"outcome": "unchecked", "reason": "too slow"}  # it was before: which side gives up first is chance
+            elif trouble and "before" not in trouble:
                 about |= {"outcome": "lost", "reason": trouble["after"]}
             elif trouble:
                 about |= {"outcome": "unchecked", "reason": trouble["before"]}

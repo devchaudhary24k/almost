@@ -58,6 +58,7 @@ class Session:
         self.loaded: list[str] = []
         self.failed: dict[str, str] = {}
         self.functions: dict[str, dict] = {}  # every public name, including re-exports
+        self.slow: set[str] = set()  # functions that ran out of time at least once
         self.others: set[str] = set()  # names of things that can be called, but that we do not judge
 
     def __enter__(self) -> "Session":
@@ -128,6 +129,7 @@ class Session:
         if reply is None:
             self._start()
             raise Lost(names[-1], trouble)  # the first has been through this alone already
+        self.slow.update(reply["slow"])
         if "dropped" in reply:
             if reply["haunted"]:
                 self._start()

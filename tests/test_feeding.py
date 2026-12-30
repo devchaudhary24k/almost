@@ -5,14 +5,14 @@ import posixpath
 import random
 import types
 from collections.abc import Iterable, Sequence
-from decimal import Decimal
+from pathlib import Path
 from typing import NewType, Optional
 
 import pytest
 
 from almost_laws import guard
-from almost_laws.feeding import audition, constants, public
-from almost_laws.values import KINDS
+from almost_laws.feeding import audition, constants, options, public
+from almost_laws.values import KINDS, cases
 
 Name = NewType("Name", str)
 
@@ -75,13 +75,13 @@ def test_accepts_a_function_that_only_modifies_its_argument():
     assert feed(sort) == ([("list[int]",)], None)
 
 
-def _decimal(x: Decimal): return x  # fmt: skip
+def _path(x: Path): return x  # fmt: skip
 
 
 def _unknown(x: "OnlyForTypeCheckers"): return x  # fmt: skip # noqa: F821
 
 
-def _three(a: int, b: int, c: int): return a  # fmt: skip
+def _four(a: int, b: int, c: int, d: int): return a  # fmt: skip
 
 
 def _keyword(x: str, *, sep): return x  # fmt: skip
@@ -102,16 +102,15 @@ def _generator(x: int): yield x  # fmt: skip
 @pytest.mark.parametrize(
     "function, reason",
     [
-        (_decimal, "x wants decimal.Decimal"),
+        (_path, "x wants pathlib.Path"),
         (_unknown, "x wants OnlyForTypeCheckers"),
-        (_three, "needs 3 arguments"),
+        (_four, "needs 4 arguments"),
         (_keyword, "needs the keyword argument sep"),
         (_picky, "rejects nearly everything"),
         (_constant, "gives the same answer to everything"),
         (_random, "cannot be compared"),
         (_generator, "cannot be compared"),
-        (functools.lru_cache(_three), "needs 3 arguments"),
-        (lambda *xs: xs, "has no required arguments"),
+        (functools.lru_cache(_four), "needs 4 arguments"),
     ],
 )
 def test_says_why_a_function_is_not_judged(function, reason):
@@ -131,4 +130,68 @@ def test_reads_constants_from_code():
 
 
 def test_every_container_says_what_is_inside():
-    assert all(bool(kind.items) == (kind.type in (list, dict)) for kind in KINDS.values())
+    assert all(bool(kind.items) == (kind.type in (list, dict, tuple)) for kind in KINDS.values())
+
+
+HINTS = """
+from __future__ import annotations
+TYPE_CHECKING = False
+if TYPE_CHECKING:
+    import datetime as dt
+    from typing import TypeAlias
+    from nowhere import Table
+    Number: TypeAlias = "float | Table"
+
+def alias(x: Number): return x
+def partly(x: Table | dt.timedelta): return x
+def nested(x: tuple[int, ...]): return x
+def not_ours(x: Table): return x
+"""
+
+
+def test_understands_names_that_exist_only_for_type_checkers(tmp_path, monkeypatch):
+    (tmp_path / "hinting.py").write_text(HINTS)
+    monkeypatch.syspath_prepend(tmp_path)
+    import hinting
+
+    assert feed(hinting.alias)[0] == [("float",)]
+    assert feed(hinting.partly)[0] == [("timedelta",)]
+    assert feed(hinting.nested)[0] == [("tuple[int, ...]",)]
+    assert feed(hinting.not_ours) == ([], "x wants Table")
+
+
+def test_optional_arguments_get_a_round_of_their_own():
+    def cut(text: str, size=3, *, strip: bool = False, key=None): return text[:size].strip(" " * strip)  # fmt: skip
+
+    assert feed(cut)[0] == [("str",)]
+    assert options(cut, ("str",), lambda: None) == ["size=int", "strip=bool"]
+
+
+def test_three_arguments_and_none():
+    def between(low: int, x: int, high: int): return low <= x <= high  # fmt: skip
+
+    def greeting(loud=False): return "HI" if loud else "hi"  # fmt: skip
+
+    assert feed(between)[0] == [("int", "int", "int")]
+    assert feed(greeting)[0] == [()]
+    assert options(greeting, (), lambda: None) == ["loud=bool"]
+
+
+LIMITS = [1, 777, b"raw"]
+
+
+def _private(x):
+    return x > 4321
+
+
+def test_constants_include_tables_and_private_helpers():
+    def rule(x):
+        return x in LIMITS or _private(x) or x == 12
+
+    assert {12, 777, 4321, "raw"} <= set(constants(rule))
+
+
+def test_only_the_first_number_is_huge():
+    first, second = zip(*cases(("float", "float"), 1000, 0), strict=True)
+    assert max(abs(x) for x in first if type(x) is int) > 10**20
+    assert max(abs(x) for x in second if type(x) is int) <= 10**6
