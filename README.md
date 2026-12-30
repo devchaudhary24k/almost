@@ -1,6 +1,12 @@
 # Almost
 
-A normal diff shows which lines changed. Almost shows which promises changed.
+A normal diff shows which lines changed. Almost was meant to show which promises changed.
+
+**This was an experiment, and it is over. The idea did not work well enough to be useful.** In the final test, on libraries it had
+never seen, Almost reported 1 of 40 real bug fixes. The bar, set before the test, was 5. Please don't rely on it.
+The code stays here with every result, for anyone who wants to try something similar.
+
+## The idea
 
 Here is a pull request that adds one harmless-looking `abs()` to a decoder:
 
@@ -15,7 +21,7 @@ codec.encode and codec.decode: the round trip no longer gives back the original
   decode('n-1')  -1      1
 
   Before: held on all 1000 inputs that could test it.
-  After:  fails on 361 of the same 1000.
+  After:  fails on 505 of the same 1000.
 
 This is evidence, not proof.
 ```
@@ -25,16 +31,30 @@ together. It noticed that they undo each other, and then that they stopped.
 
 ## Does it work?
 
-Not well enough yet. When code it can call is broken on purpose, it notices 92 times out of 99.
-Then it was run on 73 real commits from five libraries, chosen by a rule written beforehand.
-**It found none of the bug fixes among them.** It raised no false alarm either, but mostly because it had not looked:
-three out of four real commits changed classes, private code or functions it cannot call.
+No. This is how it did in the final test, on 73 real commits from 27 libraries drawn at random. The [rule](bench/EXAM.md) was published first,
+and the list was kept secret until the test was over.
 
-The [full results](bench/RESULTS.md) say why, commit by commit. The next version will be tested once more, on new
-libraries. If it does not report at least 5 of 40 real fixes, with at most 2 false alarms in 33 quiet commits,
-this page will say that the idea did not work.
+| | Bar | Result |
+|---|---|---|
+| Real fixes reported | at least 5 of 40 | **1 of 40** |
+| False alarms on commits that should change nothing | at most 2 of 33 | 1 of 33 |
 
-## Use it
+- **It rarely got to look.** It checked an edited function directly in only 8 of the 73 commits. That is also why there was only one false alarm.
+- **When it spoke, it was usually wrong.** It spoke about 5 commits, and 4 of those reports were false. Three were on
+  commits that contained a fix, where the rule does not count false alarms.
+- **The test before it went no better.** On the [first 73 commits](bench/RESULTS.md) it found none of the 40 fixes. It was then improved on those
+  same commits until it noticed 16 of them in our own rehearsal. Almost none of that carried over to new code.
+
+The [full result](bench/exam/README.md) has a label and a reason for every commit.
+
+### What we learned
+
+- **Reaching the code is the hard part, not judging it.** Guessed inputs work for small functions that take numbers and text. Most real fixes
+  sit behind objects, connections and configuration, which guessing rarely reaches.
+- **Breaking code on purpose is a poor test.** An earlier version noticed 92 of 99 bugs that we planted in functions it could call. That said nothing about real commits.
+- **Practice results mislead.** 16 of 40 on the commits it was built on became 1 of 40 on new ones. Without a secret list, this page would have made a very different claim.
+
+## Try it
 
 ```
 uv tool install git+https://github.com/devchaudhary24k/almost
@@ -45,21 +65,6 @@ almost diff yourpackage --base v1.2    # or since any other commit
 
 It uses the active virtual environment, or `.venv`, to import your package. It looks in `src`
 if there is one. `--python` and `--path` override both.
-
-On every pull request:
-
-```yaml
-- uses: actions/checkout@v7
-  with:
-    fetch-depth: 0
-# install your package's dependencies here
-- uses: devchaudhary24k/almost@main
-  with:
-    module: yourpackage
-```
-
-The report goes to the job log and summary. It never fails the build because a promise
-broke, since many are broken on purpose. It fails only when it could not compare at all.
 
 Python 3.10 or later, on Linux or macOS. No dependencies.
 
@@ -82,11 +87,29 @@ does not: random text is rarely a valid message for `decode`, but the output of 
 Finds like that are rare. Pointed at [20 popular libraries](docs/field-notes.md), it turned up real surprises in only one
 or two, depending on who judged. In one of them, `singularize(pluralize('wave'))` is `'wafe'`.
 
-## What it does not do
+## What it cannot see
 
-- **It never proves anything.** "No differences found" means it asked and heard none.
-- **It checks plain functions only**, with one or two simple arguments: numbers, strings, bytes,
-  dates, and lists or dicts of those. A class counts when its constructor and one method need at most two of those between them. It always lists what it did not check.
+Silence never means that a change is safe. It misses bugs in:
+
+- **Functions that need something special:** an open file, a callback, an object of your own class, a required keyword argument, or more than three required arguments.
+- **Text with a strict format.** Random text is almost never a valid date or address. Almost borrows examples from your tests. Without any, it mostly sees the function refuse its input.
+- **Rare inputs.** It tries about a thousand of each kind. If a bug needs one exact value, finding it is luck.
+- **The outside world:** files, network, other programs, the clock, threads and chance.
+- **Steps in a certain order.** It makes an object and calls one method. A bug that needs three calls in a row stays hidden.
+- **Error messages.** It compares the type of an exception, not its text.
+
+It also cannot tell a fix from a mistake. It shows what changed, and you decide whether you meant it.
+
+## Known faults
+
+The final test found these. They are not fixed, so that the code here is the code that was tested.
+
+- A function that returns a module is reported as changed when nothing changed, because a module prints the folder it was loaded from.
+- A package that opens a file for writing or starts another program while it is imported cannot be compared at all. `ctypes.util.find_library` is enough to cause this.
+- A function that has nothing to do with the change can be blamed for leaving a thread running.
+
+And two that are there by design:
+
 - **It is not a sandbox.** Almost calls your functions with random arguments. It refuses file
   writes, subprocesses and network connections, and drops any function that tries. C extensions
   can get around that, and nothing stops a function from reading files. Do not point it at code
