@@ -19,7 +19,7 @@ import time
 import typing
 
 from almost_laws import guard
-from almost_laws.answers import show
+from almost_laws.answers import reveal, show
 from almost_laws.feeding import audition, constants, options, parameters, public
 from almost_laws.memory import Memory
 from almost_laws.methods import methods
@@ -30,6 +30,7 @@ MIN_EVIDENCE = 30
 ENOUGH_TIME = 4  # seconds of answers from one function, for one kind of input
 NEARLY = 0.2  # a law that fails more often than this was never a law
 HOPELESS = 200  # inputs in a row that say nothing about a law, after which we stop asking
+WATCHED = 50  # inputs for which we note which other functions run
 MARKS = {True: "+", False: "-", None: "."}
 
 
@@ -51,14 +52,24 @@ def _statement(shape: Shape, names: list[str]) -> str:
     return re.sub(r"\b[fg](?=\()", lambda m: short[m[0]].rpartition(".")[2], shape.statement)
 
 
-def _answer(function, args: tuple) -> str | None:
+def _answer(function, args: tuple) -> str | dict | None:
     """What came back, as text. None: too slow, or nothing we can compare."""
     try:
-        return show(guard.call(function, *args))
+        return reveal(guard.ask(function, *args))
     except guard.Slow:
         return None
     except Exception as error:
         return f"raises {type(error).__name__}"
+
+
+def _qualified(frame) -> str:
+    code = frame.f_code
+    if hasattr(code, "co_qualname") or not code.co_argcount:
+        return getattr(code, "co_qualname", code.co_name)
+    for owner in type(frame.f_locals.get(code.co_varnames[0])).__mro__:  # Python 3.10 knows only the last part
+        if getattr(vars(owner).get(code.co_name), "__code__", None) is code:
+            return f"{owner.__qualname__}.{code.co_name}"
+    return code.co_name
 
 
 def _read(args: list[str]) -> tuple:
@@ -114,12 +125,14 @@ class Worker:
             self.functions[name] = value
             functions[name] = {
                 "first": self.first_name.setdefault(id(value), name),
-                "home": shown is not None or value.__module__ == module or attribute in getattr(loaded, "__all__", ()),
-                "source": self.source(value),
+                "home": shown is not None or self.promised(loaded, attribute, value),
+                "defined": f"{value.__module__}.{value.__qualname__}",
                 "module": module,
                 "shown": shown,
             }
-        others = [f"{module}.{a}" for a, value in vars(loaded).items() if callable(value) and f"{module}.{a}" not in functions]
+        there = {f"{module}.{a}" for a in vars(loaded)}
+        there |= {f"{module}.{a}.{part}" for a, value in vars(loaded).items() if inspect.isclass(value) for part in dir(value)}
+        others = sorted(there - functions.keys())
         path = getattr(loaded, "__path__", None)
         found = pkgutil.iter_modules(path, f"{module}.") if path else []
         children = [m.name for m in found if not (last := m.name.rpartition(".")[2]).startswith("_") and last != "tests"]
@@ -140,16 +153,26 @@ class Worker:
                 except Exception:
                     continue  # a class that does not like being looked at
 
-    def source(self, function) -> str | None:
-        try:
-            return hashlib.sha256(inspect.getsource(function).encode()).hexdigest()
-        except (OSError, TypeError, SyntaxError):
-            return None
+    def promised(self, module, attribute: str, value) -> bool:
+        """Is this name here for others to use, or did the module only import it for itself?"""
+        if value.__module__ == module.__name__ or attribute in getattr(module, "__all__", ()):
+            return True
+        return hasattr(module, "__path__") and (value.__module__ or "").rpartition(".")[2].startswith("_")
+
+    def files(self, package: str) -> dict:
+        """The source files of the whole package, as far as it was imported, private modules included."""
+        found = {}
+        for name, module in sorted(sys.modules.items()):
+            file = getattr(module, "__file__", None)
+            if file and file.endswith(".py") and name.partition(".")[0] == package:
+                found[name] = file
+        return {"files": found}
 
     def audition(self, names: list[str], examples: list = ()) -> dict:
         function = self.functions[names[0]]
-        signatures, reason = audition(function, self.beat, tuple(examples))
-        return {"signatures": signatures, "reason": reason, "constants": constants(function)}
+        flat: list = []
+        signatures, reason = audition(function, self.beat, tuple(examples), flat)
+        return {"signatures": signatures, "reason": reason, "flat": flat[:2], "constants": constants(function)}
 
     def options(self, names: list[str], kinds: list[str], examples: list) -> dict:
         function = self.functions[names[0]]
@@ -172,9 +195,10 @@ class Worker:
         """`questions` are the arguments of `cases`."""
         shape, functions = SHAPE[shape], [self.functions[n] for n in names]
         told = broke = 0
+        started = time.monotonic()
         for asked, args in enumerate(cases(**questions), 1):
             self.beat()
-            verdict = _verdict(shape, functions, args)
+            verdict = _verdict(shape, functions, args) if time.monotonic() - started < ENOUGH_TIME else None
             yield args, verdict
             told += verdict is not None
             broke += verdict is False
@@ -234,17 +258,28 @@ class Worker:
         return [asked, show(result) or f"<{type(result).__name__}>"]
 
     def answers(self, names: list[str], kinds: list[str], tries: int, seed: int, constants: list, examples: list) -> dict:
-        function, found, started = self.functions[names[0]], [], time.monotonic()
-        for args in cases(kinds, tries, seed, constants, examples):
+        function, found, ran = self.functions[names[0]], [], set()
+        started = time.monotonic()
+
+        def watch(frame, event, _):
+            if event == "call":
+                ran.add(f"{frame.f_globals.get('__name__')}.{_qualified(frame)}")
+
+        for asked, args in enumerate(cases(kinds, tries, seed, constants, examples)):
             self.beat()
             if time.monotonic() - started > ENOUGH_TIME:
                 found.append(None)  # unclear, which never counts as a difference
                 continue
-            first, second = _answer(function, args), _answer(function, args)
+            sys.setprofile(watch if asked < WATCHED else None)
+            try:
+                first = _answer(function, args)
+            finally:
+                sys.setprofile(None)
+            second = _answer(function, args)
             if first != second and None not in (first, second):
                 raise guard.Dropped(function, guard.UNSTEADY)
             found.append(None if second is None else first)
-        return {"answers": found}
+        return {"answers": found, "ran": sorted({name.partition(".<locals>")[0] for name in ran})}
 
     def answer(self, names: list[str], args: list[str]) -> dict:
         return {"answer": _answer(self.functions[names[0]], _read(args))}

@@ -12,11 +12,13 @@ import functools
 import inspect
 import itertools
 import sys
+import time
 import types
 import typing
 from collections.abc import Callable, Iterator
 
 from almost_laws import guard
+from almost_laws.answers import alike, reveal
 from almost_laws.values import KINDS, LONGEST, With, cases, merge, same
 
 FUNCTION_TYPES = (types.FunctionType, types.BuiltinFunctionType, functools._lru_cache_wrapper)
@@ -27,6 +29,7 @@ MAX_MIXED = 3
 MAX_OPTIONS = 6
 MAX_CONSTANTS = 100
 MAX_FROM_TABLE = 20
+PATIENCE = 4  # seconds to find out what one function takes
 # Without hints we only see what a function puts up with. One kind per family is plenty: the rest repeat its laws.
 FAMILY = {"bytes": "str", "list[float]": "list[int]", "list[str]": "list[int]", "dict[int, int]": "dict[str, int]"}
 # Kinds a function rarely takes without saying so.
@@ -155,6 +158,7 @@ def _flat(table) -> Iterator:
         yield table
 
 
+@functools.cache  # asked again for every kind of input
 def constants(function: Callable) -> tuple:
     """Numbers and strings a function uses, because that is where its behaviour is likely to turn.
 
@@ -217,8 +221,10 @@ def options(function: Callable, kinds: tuple[str, ...], beat: Callable, examples
     return found
 
 
-def audition(function: Callable, beat: Callable, examples: tuple = ()) -> tuple[list[tuple[str, ...]], str | None]:
-    """Return what to feed a function, or an empty list and the reason."""
+def audition(
+    function: Callable, beat: Callable, examples: tuple = (), flat: list | None = None
+) -> tuple[list[tuple[str, ...]], str | None]:
+    """Return what to feed a function, or an empty list and the reason. `flat` collects what always got one answer."""
     try:
         parameters = list(inspect.signature(function).parameters.values())
     except (TypeError, ValueError):
@@ -238,7 +244,7 @@ def audition(function: Callable, beat: Callable, examples: tuple = ()) -> tuple[
             return [], f"{p.name} wants {hint if isinstance(hint, str) else inspect.formatannotation(hint)}"
 
     if needed:
-        accepted, reason = _accepted(function, choices, guessing, beat, examples)
+        accepted, reason = _accepted(function, choices, guessing, beat, examples, flat)
     else:
         _, failure = _try(function, (), examples)
         accepted, reason = ([()], None) if failure == CONSTANT else ([], failure[1])
@@ -246,15 +252,21 @@ def audition(function: Callable, beat: Callable, examples: tuple = ()) -> tuple[
 
 
 def _accepted(
-    function: Callable, choices: list[list[str]], guessing: bool, beat: Callable, examples: tuple
+    function: Callable, choices: list[list[str]], guessing: bool, beat: Callable, examples: tuple, flat: list | None
 ) -> tuple[list, str | None]:
     """Which combinations of kinds the function takes, best first."""
     alike, mixed, failures = [], [], set()
+    started = time.monotonic()
     for kinds in itertools.product(*choices):
+        if time.monotonic() - started > PATIENCE:  # with two arguments there are over a hundred combinations
+            failures.add((1, "too slow to find out what it takes"))
+            break
         beat()
         rate, failure = _try(function, kinds, examples)
         if failure:
             failures.add(failure)
+            if failure == CONSTANT and flat is not None:
+                flat.append(kinds)
         else:
             (alike if len(set(kinds)) == 1 else mixed).append((-rate, len(alike) + len(mixed), kinds))
     alike.sort()
@@ -267,39 +279,56 @@ def _accepted(
     return [kinds for *_, kinds in accepted], None if accepted else max(failures)[1]
 
 
+REFUSALS = (TypeError, AttributeError, NotImplementedError)  # says "wrong kind of thing", not "bad value"
 REJECTS = (0, "rejects nearly everything we feed it")
-UNSTEADY = (1, "its answers cannot be compared, or change from call to call")
+UNSTEADY = (1, "its answers change from call to call")
 CONSTANT = (2, "gives the same answer to everything")
 
 
+def _equal(a, b) -> bool:
+    if same(a, b):
+        return True
+    a, b = reveal(a), reveal(b)
+    return None not in (a, b) and alike(a, b)
+
+
 def _try(function: Callable, kinds: tuple[str, ...], examples: tuple) -> tuple[float, tuple[int, str] | None]:
-    """Return how often the function accepts these kinds, and what is wrong with them if anything is."""
+    """Return how often the function accepts these kinds, and what is wrong with them if anything is.
+
+    A function that returns nothing may still say something, by raising or not.
+    """
 
     def answer(*args, **options):
         result = function(*args, **options)
         return result, args
 
-    tried, answers, varies = 0, [], False
+    started = time.monotonic()
+    tried, declined, answers, varies = 0, 0, [], False
     # Examples come from anywhere near the name, so many are no use, and two good ones at once are rare.
     sample = 4 * SAMPLE if examples else SAMPLE
     for args in cases(kinds, sample, seed=0, constants=constants(function), examples=examples):
+        if time.monotonic() - started > PATIENCE:
+            break
         tried += 1
         try:
             result, after = guard.call(answer, *args)
             again, _ = guard.call(answer, *args)
-            if not same(result, again):
-                return 0, UNSTEADY
+            if not _equal(result, again):
+                unclear = reveal(result) is None
+                return 0, (1, f"returns {type(result).__name__}, which we cannot compare") if unclear else UNSTEADY
             needed = tuple(arg for arg in args if not isinstance(arg, With))
-            varies = varies or not same(after, needed) or bool(answers and not same(answers[0], result))
-        except (Exception, guard.Slow):
-            if tried == sample // 4 and not answers:
+            varies = varies or not same(after, needed) or bool(answers and not _equal(answers[0], result))
+        except (Exception, guard.Slow) as error:
+            declined += not isinstance(error, (guard.Slow, *REFUSALS))
+            if tried == sample // 4 and not answers and not declined:
                 break
             continue
         answers.append(result)
         if len(answers) >= ENOUGH and varies:
             break
-    if len(answers) < min(FEWEST, tried):
+    judges = answers and declined and (answers[0] is None or answers[0] is True) and len(answers) + declined > tried / 2
+    if len(answers) < min(FEWEST, tried) and not judges:
         return 0, REJECTS
-    if not varies:
+    if not varies and not judges:
         return 0, CONSTANT
     return len(answers) / tried, None

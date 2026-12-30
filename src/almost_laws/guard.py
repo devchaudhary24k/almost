@@ -15,6 +15,9 @@ import _thread
 import contextlib
 import copy
 import importlib
+import inspect
+import io
+import itertools
 import os
 import resource
 import signal
@@ -24,6 +27,7 @@ from collections.abc import Callable, Iterator
 from datetime import date
 from typing import Any
 
+from almost_laws.answers import Items
 from almost_laws.values import With
 
 FORBIDDEN = {
@@ -42,6 +46,7 @@ MEMORY = 2 << 30  # bytes. Linux only: macOS does not enforce it
 FILE_SIZE = 10 << 20  # bytes. Mostly for a function that never stops printing errors
 UNAUDITED = (("os", "mkfifo"), ("os", "mknod"), ("_posixsubprocess", "fork_exec"))  # Python has no audit event for these
 MAX_STRIKES = 5
+FIRST_ITEMS = 50  # of an iterator, which may never end
 UNCHANGEABLE = {bool, int, float, str, bytes, date, type(None)}  # exactly these: a subclass may hold anything
 UNSTEADY = "gives a different answer each time"
 
@@ -146,6 +151,8 @@ def _copy(args: tuple) -> tuple:
     """`copy.deepcopy`, with a short way for the simple values that make up nearly every call."""
     if all(type(arg) in UNCHANGEABLE for arg in args):
         return args
+    if any(type(arg) is Items for arg in args):  # it was an iterator, so hand over an iterator
+        return tuple(iter(copy.deepcopy(list(arg))) if type(arg) is Items else copy.deepcopy(arg) for arg in args)
     if len(args) == 1:  # two arguments may be the same list, and must stay so
         [arg] = args
         if type(arg) is list and all(type(item) in UNCHANGEABLE for item in arg):
@@ -155,10 +162,17 @@ def _copy(args: tuple) -> tuple:
     return copy.deepcopy(args)
 
 
+def ask(function: Callable, *args: Any) -> Any:
+    """Call with private copies of the arguments, a time limit, and no outside world. Iterators come back as `Items`."""
+    return _call(function, _copy(args))
+
+
 def call(function: Callable, *args: Any) -> Any:
-    """Call with private copies of the arguments, a time limit, and no outside world."""
+    """`ask`, for laws. An iterator that raises halfway counts as raising."""
     try:
-        result = _call(function, _copy(args))
+        result = ask(function, *args)
+        if type(result) is Items and result.error:
+            raise result.error
     except (Exception, Slow) as error:
         if trace is not None:
             trace.append((function, args, error))
@@ -166,6 +180,35 @@ def call(function: Callable, *args: Any) -> Any:
     if trace is not None:
         trace.append((function, args, result))
     return result
+
+
+def _lazy(value: Any) -> bool:
+    kind = type(value)
+    return hasattr(kind, "__next__") and hasattr(kind, "__iter__") and not isinstance(value, io.IOBase)
+
+
+def _read(value: Any, depth: int = 4) -> Any:
+    """Replace iterators by their first items, also inside lists and tuples. Anything else comes back as it is."""
+    if _lazy(value):
+        items = Items()
+        try:
+            for item in itertools.islice(value, FIRST_ITEMS):
+                items.append(_read(item, depth - 1) if depth else item)
+        except MemoryError:
+            raise
+        except Exception as error:
+            if not items:
+                raise  # whoever reads it cannot tell this from a function that raises
+            items.error = error
+        items.cut = len(items) == FIRST_ITEMS
+        if inspect.isgenerator(value):
+            value.close()  # now, while the guard is watching
+        return items
+    if depth and type(value) in (list, tuple):
+        read = [_read(item, depth - 1) for item in value[:FIRST_ITEMS]]
+        if any(new is not old for new, old in zip(read, value, strict=False)):
+            return type(value)([*read, *value[FIRST_ITEMS:]])
+    return value
 
 
 def _call(function: Callable, args: tuple) -> Any:
@@ -180,6 +223,7 @@ def _call(function: Callable, args: tuple) -> Any:
             result = function(*(arg for arg in args if type(arg) is not With), **named)
         else:
             result = function(*args)
+        result = _read(result)
     except Slow:
         _strikes[function] = _strikes.get(function, 0) + 1
         if _strikes[function] >= MAX_STRIKES:

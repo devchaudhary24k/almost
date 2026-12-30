@@ -108,8 +108,7 @@ def _generator(x: int): yield x  # fmt: skip
         (_keyword, "needs the keyword argument sep"),
         (_picky, "rejects nearly everything"),
         (_constant, "gives the same answer to everything"),
-        (_random, "cannot be compared"),
-        (_generator, "cannot be compared"),
+        (_random, "change from call to call"),
         (functools.lru_cache(_four), "needs 4 arguments"),
     ],
 )

@@ -61,6 +61,10 @@ class Session:
         self.slow: set[str] = set()  # functions that ran out of time at least once
         self.others: set[str] = set()  # names of things that can be called, but that we do not judge
 
+    def again(self) -> "Session":
+        """The same module in a fresh process, which remembers nothing of what was asked."""
+        return Session(self.module, self.path, self.python, self.patience, self.elsewhere, self.classes)
+
     def __enter__(self) -> "Session":
         self.errors = tempfile.TemporaryFile("w+")
         self.worker = None
@@ -135,6 +139,13 @@ class Session:
                 self._start()
             raise Lost(reply["dropped"], reply["reason"])
         return reply
+
+    def files(self) -> dict[str, str]:
+        """The source file of each module of the package that was imported."""
+        reply, trouble = self._exchange({"do": "files", "package": self.module.partition(".")[0]}, self.patience)
+        if reply is None:
+            raise SurveyError(f"could not list the files of {self.module}: {trouble}")
+        return reply["files"]
 
     def _load(self) -> None:
         waiting = [self.module]

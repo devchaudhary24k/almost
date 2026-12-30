@@ -1,21 +1,29 @@
 """Ask two versions of a module the same questions. Which answers and which laws changed?
 
+Whatever we are about to report is asked once more in fresh processes. An answer that depends on the
+time, on memory addresses or on what was asked before does not survive that, and is not reported.
+
 The result is plain JSON. `screen.render` turns it into text for a person.
 
     verdict     "broken"         a law failed, or a function was lost
                 "changed"        some answers differ, or a law can be tested on fewer inputs
                 "same"           no difference found
-                "unchecked"      there was nothing we could compare
+                "unchecked"      no difference found, but we did not look at what was edited, or ran out of time
                 "no comparison"  one side could not be set up; `reason` says why
     functions   one entry for every public function on either side, by name. `outcome` is
                 "same", "changed", "lost" (no longer testable), "gone", "new", "unchecked"
                 or "laws only" (compared only through laws it shares with another function)
+                Laws are only asked about when the change could have affected one of the functions.
     broken      laws that held, or nearly held, and now fail on inputs where they did not fail
-    quiet       such laws that now say nothing on inputs where they used to hold
+    quiet       such laws that now say nothing where they used to hold, because a function became too slow
+    unreached   how many functions we had no time for
+    unasked     how many laws we had no time for
+    edited      pieces of code that the change edited, private ones too, and whether any of our inputs ran them
     modules     modules that could not be imported, with the reason on each side
 """
 
 import sys
+import time
 from collections.abc import Callable, Iterable, Sequence
 from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass
@@ -23,11 +31,19 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from almost_laws import guard
-from almost_laws.answers import alike
+from almost_laws.answers import alike, spell
+from almost_laws.edits import edited
 from almost_laws.examples import gather
 from almost_laws.survey import ImportFailed, Lost, Session, SurveyError, laws
 from almost_laws.values import cases, merge, shrink
 from almost_laws.worker import status
+
+LIMIT = 150  # seconds to look for differences. Making sure of what we found comes on top
+SHRINKING = 5  # seconds to make one example easier to read
+UNAFFECTED = 100  # questions for a function that the change should not be able to reach
+
+
+OUT_OF_TIME = "we ran out of time"
 
 
 @dataclass(frozen=True)
@@ -44,10 +60,12 @@ def compare(
     seed: int = 0,
     patience: float = 10,
     examples: Iterable[str | Path] = (),
+    limit: float = LIMIT,
 ) -> dict:
+    deadline = time.monotonic() + limit
     result = {
         "module": module, "tries": tries, "verdict": "no comparison", "reason": None,
-        "functions": {}, "broken": [], "quiet": [], "modules": {},
+        "functions": {}, "broken": [], "quiet": [], "edited": {}, "modules": {}, "unreached": 0, "unasked": 0,
     }  # fmt: skip
     try:
         with TemporaryDirectory() as here, Session(module, before.path, before.python, patience, here, True) as old:
@@ -55,7 +73,7 @@ def compare(
                 with Session(module, after.path, after.python, patience, here, True) as new:
                     if old.questions != new.questions:
                         raise SurveyError("the two Pythons would be asked different questions")
-                    _Comparison(result, old, new, tries, seed, gather(examples)).run()
+                    _Comparison(result, old, new, tries, seed, gather(examples), deadline).run()
             except ImportFailed as error:
                 result |= {"verdict": "broken", "reason": str(error)}
     except SurveyError as error:
@@ -77,33 +95,61 @@ def _promised(marks: str) -> bool:
 
 
 class _Comparison:
-    def __init__(self, result: dict, old: Session, new: Session, tries: int, seed: int, examples: dict[str, list]):
+    def __init__(self, result, old: Session, new: Session, tries: int, seed: int, examples: dict[str, list], deadline: float):
+        self.deadline = deadline
         self.result, self.old, self.new, self.tries, self.seed = result, old, new, tries, seed
         self.functions = result["functions"]
         self.examples = examples
         self.constants: dict[str, tuple] = {}  # from either version, so that both are asked about them
+        self.halfway: float | None = None
+        self.flat: dict[str, list] = {}  # inputs that a function answers all alike: worth comparing, but proves little
+        self.last_question: dict[str, dict] = {}  # what lost us a function on the "after" side
+        self.example: dict[str, tuple] = {}
         self.dropped: dict[str, dict[str, str]] = {}  # name: {"before" and/or "after": reason}
 
     def run(self) -> None:
         self.modules()
-        shared = self.pair_up()
-        signatures = self.audition(shared)
-        for name, accepted in signatures.items():
-            if name not in self.dropped:
-                self.compare_answers(name, accepted)
-        for law, old, new in self.look_ahead(
-            list(laws({name: s for name, s in signatures.items() if not self.old.functions[name]["shown"]}))
-        ):
-            if self.dropped.keys().isdisjoint(law[1]):
+        names, self.reach = edited(self.old.files(), self.new.files())
+        if self.old.python != self.new.python:
+            self.reach = None  # what the package stands on may have changed as well
+        module = self.result["module"]
+        self.result["edited"] = {n: False for n in names if n == module or n.startswith(f"{module}.")}
+        shared = sorted(self.pair_up(), key=self.urgency)
+        signatures: dict[str, list] = {}
+        for name in shared:
+            # What the change cannot reach may use half of the time that is left when its turn comes.
+            if self.urgency(name) == 3 and not self.halfway:
+                self.halfway = (time.monotonic() + self.deadline) / 2
+            if time.monotonic() > (self.halfway or self.deadline):
+                self.functions[name]["reason"] = OUT_OF_TIME
+                self.result["unreached"] += 1
+                continue
+            accepted = self.audition(name)
+            if name in self.dropped:
+                continue
+            signatures[name] = accepted
+            if accepted or self.affected(name):
+                self.compare_answers(name, accepted or self.flat[name])
+        plain = {name: kinds for name, kinds in signatures.items() if not self.old.functions[name]["shown"]}
+        questions = [law for law in laws(plain) if any(map(self.affected, law[1]))]
+        questions.sort(key=lambda law: min(map(self.urgency, law[1])))
+        for law, old, new in self.look_ahead(questions):
+            if OUT_OF_TIME not in (old, new) and self.dropped.keys().isdisjoint(law[1]):
                 self.compare_law(*law, old, new)
+        self.confirm()
         self.settle(shared)
 
     def ask(self, side: str, do: str, names: list[str], **request) -> dict:
         try:
             return (self.old if side == "before" else self.new).ask(do, names, **request)
         except Lost as lost:
-            self.dropped.setdefault(lost.name, {})[side] = lost.reason
+            self.lose(lost, side, {"do": do, "names": names, **request})
             raise
+
+    def lose(self, lost: Lost, side: str, question: dict) -> None:
+        self.dropped.setdefault(lost.name, {})[side] = lost.reason
+        if side == "after":
+            self.last_question[lost.name] = question
 
     def ask_both(self, do: str, names: list[str], **request) -> list[dict | None]:
         """Ask both sides at the same time. None: that side lost the function."""
@@ -129,10 +175,15 @@ class _Comparison:
 
         def marks(session: Session, law: tuple, before: Future | None = None) -> str | Lost | None:
             old = before and before.result()
+            if old == OUT_OF_TIME:
+                return OUT_OF_TIME
             if before and not (isinstance(old, str) and _promised(old)):
                 return None
             if not lost_already.isdisjoint(law[1]):
                 return None
+            if time.monotonic() > self.deadline:
+                self.result["unasked"] += 1
+                return OUT_OF_TIME
             try:
                 return session.ask("verdicts", law[1], stop=not before, **self.about(*law))["marks"]
             except Lost as lost:
@@ -157,7 +208,7 @@ class _Comparison:
     def marks(self, side: str, law: tuple, early: str | Lost | None) -> str:
         """What `look_ahead` found, or the answer now if it did not ask."""
         if isinstance(early, Lost):
-            self.dropped.setdefault(early.name, {})[side] = early.reason
+            self.lose(early, side, {"do": "verdicts", "names": law[1], "stop": side == "before", **self.about(*law)})
             raise early
         return early or self.ask(side, "verdicts", law[1], stop=side == "before", **self.about(*law))["marks"]
 
@@ -179,9 +230,9 @@ class _Comparison:
             kept = [name for name in aliases if name in new]
             for name in kept:
                 shared.setdefault((first, new[name]["first"]), name)
-            for name in aliases if kept else [first]:
-                if name in new or (kept and not old[name]["home"]):
-                    continue  # an import nobody promised to keep
+            for name in aliases:
+                if name in new or not old[name]["home"]:
+                    continue  # still here, or an import nobody promised to keep
                 module = old[name]["module"]
                 if (
                     old[name]["shown"]
@@ -193,7 +244,7 @@ class _Comparison:
                 if module in self.new.failed:
                     self.functions[name] = {"outcome": "lost", "edited": True, "reason": f"{module} no longer imports"}
                 elif name in self.new.others:
-                    reason = "no longer a plain function defined in this package"
+                    reason = "still there, but no longer something we can call"
                     self.functions[name] = {"outcome": "unchecked", "edited": True, "reason": reason}
                 else:
                     reason = f"still there as {kept[0]}" if kept else None
@@ -203,31 +254,41 @@ class _Comparison:
             if about["first"] == name and name not in paired:
                 self.functions[name] = {"outcome": "new", "edited": True, "reason": None}
         for name in shared.values():
-            sources = old[name]["source"], new[name]["source"]
+            names = {name, old[name]["defined"], new[name]["defined"]}
             self.functions[name] = {
-                "outcome": "unchecked", "edited": None in sources or sources[0] != sources[1], "reason": None,
+                "outcome": "unchecked", "edited": not names.isdisjoint(self.result["edited"]), "reason": None,
                 "inputs": 0, "differ": 0, "unclear": 0, "raised": 0, "laws": 0, "example": None,
             }  # fmt: skip
-        return list(shared.values())
+            if old[name]["shown"] != new[name]["shown"]:
+                # One argument that became optional, and we would no longer be giving both sides the same thing.
+                self.functions[name]["reason"] = "takes other arguments than before"
+        return [name for name in shared.values() if old[name]["shown"] == new[name]["shown"]]
 
-    def audition(self, names: list[str]) -> dict[str, list]:
+    def urgency(self, name: str) -> int:
+        """Lowest first: edited, reached by the edit, in an edited module, anything else."""
+        if self.functions[name]["edited"]:
+            return 0
+        if self.affected(name):
+            return 1
+        module = f"{self.old.functions[name]['module']}."
+        return 2 if any(f"{piece}.".startswith(module) for piece in self.result["edited"]) else 3
+
+    def audition(self, name: str) -> list:
         """Every kind of input that either version accepts. A guess that differs must not hide a function."""
-        accepted: dict[str, list] = {}
-        for name in names:
-            found, reason = [], None
-            for reply in self.ask_both("audition", [name], examples=self.examples_for(name)):
-                if reply is None:
-                    continue
-                found += [kinds for kinds in reply["signatures"] if kinds not in found]
-                self.constants[name] = merge(self.constants.get(name, ()), reply["constants"])
-                reason = reason or reply["reason"]
-            if name not in self.dropped:
-                accepted[name] = found
-                if found and (extra := self.options(name, found[0])):
-                    found.append([*found[0], *extra])
-                if not found:
-                    self.functions[name]["reason"] = reason or "we could not find inputs that tell us anything"
-        return accepted
+        found, flat, reason = [], [], None
+        for reply in self.ask_both("audition", [name], examples=self.examples_for(name)):
+            if reply is None:
+                continue
+            found += [kinds for kinds in reply["signatures"] if kinds not in found]
+            self.constants[name] = merge(self.constants.get(name, ()), reply["constants"])
+            reason = reason or reply["reason"]
+            flat += [kinds for kinds in reply["flat"] if kinds not in flat]
+        if not found:
+            self.flat[name] = flat
+            self.functions[name]["reason"] = reason or "we could not find inputs that tell us anything"
+        elif name not in self.dropped and self.affected(name) and (extra := self.options(name, found[0])):
+            found.append([*found[0], *extra])
+        return found
 
     def options(self, name: str, kinds: list[str]) -> list[str]:
         """Optional arguments that both versions have, and at least one copes with."""
@@ -248,11 +309,24 @@ class _Comparison:
         shown = self.old.functions[name]["shown"] or f"{name.rpartition('.')[2]}({', '.join('{}' for _ in args)})"
         return shown.format(*map(repr, args))
 
+    def affected(self, name: str) -> bool:
+        """Could the change alter what this function does? If not, no law about it can change either."""
+        both = self.old.functions[name], self.new.functions[name]
+        # For a method also the class, because the constructor or a class it builds on may be what was edited.
+        last = -2 if both[0]["shown"] else -1
+        names = {part for n in (name, *(about["defined"] for about in both)) for part in n.split(".")[last:]}
+        return self.reach is None or not names.isdisjoint(self.reach) or bool(self.functions[name]["differ"])
+
+    def saw(self, names: Iterable[str]) -> None:
+        self.result["edited"] |= dict.fromkeys(self.result["edited"].keys() & set(names), True)
+
     def compare_answers(self, name: str, accepted: list) -> None:
         about, differ = self.functions[name], []
+        # The rest get a short look, in case `edited` missed a way for the change to reach them.
+        tries = self.tries if self.affected(name) else min(self.tries, UNAFFECTED)
         for kinds in accepted[:]:
             request = {
-                "kinds": kinds, "tries": self.tries, "seed": self.seed,
+                "kinds": kinds, "tries": tries, "seed": self.seed,
                 "constants": self.constants[name], "examples": self.examples_for(name),
             }  # fmt: skip
             replies = self.ask_both("answers", [name], **request)
@@ -262,6 +336,8 @@ class _Comparison:
                 continue
             if None in replies:
                 return
+            if name not in self.flat:
+                self.saw(name for reply in replies for name in reply["ran"])
             changed = []
             for asked, (old, new) in enumerate(zip(*(reply["answers"] for reply in replies), strict=True)):
                 about["inputs"] += 1
@@ -270,7 +346,7 @@ class _Comparison:
                 elif not alike(old, new):
                     about["differ"] += 1
                     changed.append(asked)
-                elif old.startswith("raises "):
+                elif isinstance(old, str) and old.startswith("raises "):
                     about["raised"] += 1
             if changed:
                 inputs = list(cases(**request))
@@ -287,13 +363,55 @@ class _Comparison:
 
         example = self.simplest(differ, still_differs)
         if example:
+            self.example[name] = example
             call = self.write(name, example)
             try:
-                about["example"] = dict(zip(("call", "before", "after"), (call, *answers_to(example)), strict=True))
+                about["example"] = dict(zip(("call", "before", "after"), (call, *spell(*answers_to(example))), strict=True))
             except Lost:
                 pass  # one slow answer too many
         elif name not in self.dropped:
             self.dropped[name] = dict.fromkeys(("before", "after"), "its answers depend on what was asked before")
+
+    def confirm(self) -> None:
+        """Ask again about everything we would report. When in doubt, say nothing."""
+        changed = [name for name in self.example if name not in self.dropped]
+        lost = [name for name, sides in self.dropped.items() if "before" not in sides]
+        if not (changed or lost or self.result["broken"] or self.result["quiet"]):
+            return
+        time.sleep(1.1)  # so that an answer with the time in it is another one now
+        with self.old.again() as old, self.new.again() as new:
+            for name in changed:
+                about, args = self.functions[name], [repr(a) for a in self.example[name]]
+                try:
+                    answers = [side.ask("answer", [name], args=args)["answer"] for side in (old, new)]
+                    sure = None not in answers and spell(*answers) == [about["example"][s] for s in ("before", "after")]
+                except (Lost, TypeError):  # TypeError: there was no example to show
+                    sure = False
+                if not sure:
+                    about["example"] = None
+                    self.dropped[name] = dict.fromkeys(("before", "after"), "its answers change from one run to the next")
+            for name in lost:
+                reason = self.dropped[name]["after"]
+                if reason == guard.UNSTEADY or self.loses(old, name) or not self.loses(new, name):
+                    self.dropped[name]["before"] = f"{reason}, but perhaps not only now"
+            for kind, was, now in (("broken", "+.", "-"), ("quiet", "+", ".")):
+                kept = []
+                for law in self.result[kind]:
+                    question = {"shape": law["shape"], "args": law["input"]}
+                    try:
+                        marks = [side.ask("explain", law["functions"], **question)["mark"] for side in (old, new)]
+                    except Lost:
+                        continue
+                    if marks[0] in was and marks[1] == now:
+                        kept.append(law)
+                self.result[kind] = kept
+
+    def loses(self, side: Session, name: str) -> bool:
+        try:
+            side.ask(**self.last_question[name])
+        except Lost:
+            return True
+        return False
 
     def simplest(self, found: Iterable[tuple], still_true: Callable[[tuple], bool], tidy: bool = True) -> tuple | None:
         """The easiest of `found` to read. None if it does not happen again when asked alone."""
@@ -301,7 +419,8 @@ class _Comparison:
         try:
             if not still_true(first):
                 return None
-            return shrink(first, still_true) if tidy else first
+            enough = time.monotonic() + SHRINKING
+            return shrink(first, lambda args: time.monotonic() < enough and still_true(args)) if tidy else first
         except Lost:
             return None
 
@@ -342,6 +461,8 @@ class _Comparison:
         except Lost:
             return
         told = [side["calls"] for side in explained]
+        if not fails and not any(answer == "too slow" for _, answer in told[1]):
+            return  # a function that refuses something new has a changed answer, unless that input was never meant for it
         calls = {call: {"call": call, "before": None, "after": None} for side in told for call, _ in side}
         for side, answers in zip(("before", "after"), told, strict=True):
             for call, answer in answers:
@@ -374,12 +495,15 @@ class _Comparison:
                 about |= {"outcome": "unchecked", "reason": trouble["before"]}
             elif about["differ"]:
                 about["outcome"] = "changed"
-            elif about["inputs"] > about["unclear"]:
+            elif about["inputs"] > about["unclear"] and name not in self.flat:
                 about["outcome"] = "same"
             elif about["laws"] or any(name in law["functions"] for law in self.result["broken"] + self.result["quiet"]):
                 about["outcome"] = "laws only"
-            elif about["inputs"]:
+            elif about["inputs"] and not about["reason"]:
                 about["reason"] = "too slow, or returns something we cannot compare"
+        for name in shared:
+            if self.functions[name]["outcome"] in ("same", "changed", "laws only"):
+                self.saw([name, self.old.functions[name]["defined"], self.new.functions[name]["defined"]])
         outcomes = {about["outcome"] for about in self.functions.values()}
         lost = any(module["lost"] for module in self.result["modules"].values())
         if self.result["broken"] or lost or outcomes & {"lost", "gone"}:
@@ -387,4 +511,6 @@ class _Comparison:
         elif self.result["quiet"] or "changed" in outcomes:
             self.result["verdict"] = "changed"
         else:
-            self.result["verdict"] = "same" if outcomes & {"same", "laws only"} else "unchecked"
+            looked = any(self.result["edited"].values()) or not self.result["edited"]
+            looked = looked and not self.result["unreached"] and not self.result["unasked"]
+            self.result["verdict"] = "same" if looked and outcomes & {"same", "laws only"} else "unchecked"
