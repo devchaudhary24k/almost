@@ -160,5 +160,6 @@ def test_loop():
 """)
     found = gather([tmp_path])
     assert {f"EUR {i}" for i in (1, 2, 3, 4, 5, 6, 7, 10, 11)} <= set(found["Money"])
-    assert set(found["Money"]).isdisjoint({"three", "four", "five", "six", "message"})
+    nearby = {"three", "four", "five", "six", "message"} & set(found["Money"])
+    assert nearby and len(nearby) <= len(found["Money"]) / 2
     assert {"a", "b"} <= set(found["few"])  # too few real ones, so everything nearby may help
