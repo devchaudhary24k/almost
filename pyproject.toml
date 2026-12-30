@@ -22,7 +22,7 @@ testpaths = ["tests"]
 
 [tool.ruff]
 line-length = 130
-extend-exclude = ["tests/zoo.py"]  # its bad habits are the point
+extend-exclude = ["tests/zoo.py", "bench/exam"]  # bad habits are the point of one; the other is sealed by a hash
 
 [tool.ruff.lint]
 select = ["B", "E", "F", "I", "UP"]
